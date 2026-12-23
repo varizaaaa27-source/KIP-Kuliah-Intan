@@ -24,52 +24,206 @@ st.set_page_config(
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    .hero-header {
-        background: linear-gradient(135deg, #0B192C 0%, #1E3E62 60%, #2C5364 100%);
-        padding: 2rem 2.5rem;
-        border-radius: 18px;
-        color: #FFFFFF;
-        margin-bottom: 1.5rem;
-        border-left: 6px solid #F59E0B;
-        box-shadow: 0 12px 28px rgba(11, 25, 44, 0.18);
+    :root {
+        --navy: #10243A;
+        --blue: #1D4968;
+        --teal: #0F766E;
+        --gold: #E8A838;
+        --ink: #172B3A;
+        --muted: #647789;
+        --line: #E3EAF0;
     }
-    .hero-header h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 0.4rem 0; color: #FFFFFF; }
-    .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
+
+    html, body, [class*="css"] {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .stApp {
+        background: linear-gradient(180deg, #F4F8FB 0%, #F8FAFC 45%, #F3F7FA 100%);
+        color: var(--ink);
+    }
+
+    [data-testid="stHeader"] {
+        background: rgba(244, 248, 251, 0.88);
+    }
+
+    .block-container {
+        max-width: 1500px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+
+    /* Banner utama */
+    .hero-header {
+        position: relative;
+        overflow: hidden;
+        background: linear-gradient(120deg, #10243A 0%, #1D4968 58%, #176B70 100%);
+        padding: 2.1rem 2.4rem;
+        border-radius: 22px;
+        color: #FFFFFF;
+        margin-bottom: 1.8rem;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-left: 6px solid var(--gold);
+        box-shadow: 0 14px 34px rgba(16, 36, 58, 0.16);
+    }
+
+    .hero-header:after {
+        content: "";
+        position: absolute;
+        width: 230px;
+        height: 230px;
+        right: -65px;
+        top: -105px;
+        border-radius: 50%;
+        border: 1px solid rgba(255,255,255,0.15);
+        box-shadow: 0 0 0 24px rgba(255,255,255,0.035),
+                    0 0 0 50px rgba(255,255,255,0.025);
+    }
+
+    .hero-header h1 {
+        font-size: clamp(1.45rem, 2.5vw, 2rem);
+        line-height: 1.3;
+        font-weight: 800;
+        margin: 0 0 0.5rem 0;
+        color: #FFFFFF;
+        letter-spacing: -0.03em;
+    }
+
+    .hero-header p {
+        font-size: 0.94rem;
+        color: #DCEAF2;
+        margin: 0;
+        line-height: 1.7;
+    }
 
     .realtime-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid #10B981;
-        color: #A7F3D0;
-        padding: 4px 12px;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(110, 231, 183, 0.65);
+        color: #C7F9E5;
+        padding: 6px 13px;
         border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 600;
-        margin-bottom: 0.75rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        letter-spacing: 0.02em;
     }
 
+    /* Kartu statistik */
     .kpi-card {
         background: #FFFFFF;
-        padding: 1.2rem;
-        border-radius: 14px;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
-        text-align: center;
+        padding: 1.25rem 1.1rem;
+        min-height: 118px;
+        border-radius: 17px;
+        border: 1px solid var(--line);
+        border-top: 3px solid #2A7180;
+        box-shadow: 0 7px 20px rgba(20, 48, 70, 0.055);
+        text-align: left;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .kpi-card span { font-size: 0.8rem; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-card h2 { font-size: 1.85rem; font-weight: 800; margin: 0.25rem 0 0 0; color: #0F172A; }
+
+    .kpi-card span {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.055em;
+        line-height: 1.5;
+    }
+
+    .kpi-card h2 {
+        font-size: 2rem;
+        font-weight: 800;
+        margin: 0.45rem 0 0 0;
+        color: var(--navy);
+        letter-spacing: -0.04em;
+    }
+
+    /* Navigasi dan komponen Streamlit */
+    [data-testid="stSidebar"] {
+        background: #FFFFFF;
+        border-right: 1px solid var(--line);
+    }
+
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
+        color: #344B5D;
+    }
 
     .role-badge {
         display: inline-block;
-        padding: 0.25rem 0.75rem;
+        padding: 0.32rem 0.8rem;
         border-radius: 999px;
-        font-size: 0.78rem;
-        font-weight: 700;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
+    }
+
+    .stButton > button, .stDownloadButton > button {
+        border-radius: 11px;
+        border: 1px solid #D6E2EA;
+        font-weight: 700;
+        min-height: 2.65rem;
+        transition: all 0.2s ease;
+    }
+
+    .stButton > button[kind="primary"],
+    .stDownloadButton > button[kind="primary"] {
+        background: linear-gradient(100deg, #173D5B, #176B70);
+        color: white;
+        border: none;
+    }
+
+    .stButton > button:hover, .stDownloadButton > button:hover {
+        border-color: #176B70;
+        color: #14566A;
+        box-shadow: 0 5px 14px rgba(23, 73, 104, 0.10);
+    }
+
+    [data-testid="stTabs"] button {
+        font-weight: 700;
+        padding: 0.75rem 1rem;
+    }
+
+    [data-testid="stTabs"] button[aria-selected="true"] {
+        color: #176B70;
+    }
+
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        overflow: hidden;
+        background: #FFFFFF;
+    }
+
+    [data-testid="stExpander"] {
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        background: rgba(255,255,255,0.82);
+    }
+
+    h1, h2, h3, h4 {
+        color: var(--navy);
+        letter-spacing: -0.025em;
+    }
+
+    div[data-testid="stMetric"] {
+        background: #FFFFFF;
+        border: 1px solid var(--line);
+        padding: 1rem;
+        border-radius: 14px;
+        box-shadow: 0 5px 15px rgba(20, 48, 70, 0.04);
+    }
+
+    @media (max-width: 768px) {
+        .block-container { padding: 1rem 1rem 2rem 1rem; }
+        .hero-header { padding: 1.5rem; border-radius: 16px; }
+        .kpi-card { min-height: 100px; padding: 1rem; }
+        .kpi-card h2 { font-size: 1.6rem; }
     }
 </style>
 """, unsafe_allow_html=True)
@@ -256,7 +410,19 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     df_final_pub = pd.read_sql_query("SELECT * FROM penetapan_final ORDER BY indeks_fuzzy DESC", conn)
     conn.close()
 
-    st.subheader("📢 Portal Informasi & Transparansi Seleksi KIP Kuliah")
+    st.markdown("""
+    <div style="margin: 0.2rem 0 1.1rem 0;">
+        <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em;
+                    color:#167078; text-transform:uppercase;">Dashboard Publik</div>
+        <div style="font-size:1.55rem; font-weight:800; color:#10243A;
+                    letter-spacing:-0.035em; margin-top:0.2rem;">
+            Informasi & Transparansi Seleksi KIP Kuliah
+        </div>
+        <div style="font-size:0.9rem; color:#647789; margin-top:0.25rem;">
+            Ringkasan data pendaftar, status verifikasi, dan hasil penetapan penerima.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
