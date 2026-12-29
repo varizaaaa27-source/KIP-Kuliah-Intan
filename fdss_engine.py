@@ -1,203 +1,182 @@
-import re
-import json
+"""Mesin keputusan FDSS KIP Kuliah - aturan dinamis, fuzzy Mamdani dan centroid."""
+from __future__ import annotations
+import json, re
+from pathlib import Path
 import numpy as np
+import pandas as pd
 
-def load_rules(config_path="rules_config.json"):
-    with open(config_path, "r", encoding="utf-8") as f:
-        return json.load(f)
+def load_rules(path='rules_config.json'):
+    return json.loads(Path(path).read_text(encoding='utf-8'))
 
+def clean_data(df):
+    out=df.copy(); missing_before=int(out.isna().sum().sum())
+    out.columns=[str(c).strip() for c in out.columns]
+    for c in out.select_dtypes(include=['object']).columns:
+        out[c]=out[c].fillna('Tidak Diketahui').astype(str).str.replace(r'\s+',' ',regex=True).str.strip()
+    for c in out.select_dtypes(include=[np.number]).columns:
+        out[c]=out[c].replace([np.inf,-np.inf],np.nan).fillna(out[c].median() if out[c].notna().any() else 0)
+    out=out.replace({'Provensi':'Tingkat Provinsi','provensi':'Tingkat Provinsi','0 M2 ':'Tidak Memiliki Tanah (0 M2)'})
+    return out, {'missing_cells_before':missing_before,'rows_preserved':len(out)}
+
+def dynamic_dimension_bounds(cfg):
+    bk,bu=cfg['bobot_khusus'],cfg['bobot_prioritas_umum']; iw=cfg.get('bobot_individual',{})
+    pmax=max(map(float,bu.values())); dmax=max(map(float,bk['desil'].values()))
+    distmax=float(cfg.get('jarak_pusat_kota',{}).get('prioritas',{}).get('P1',{}).get('poin',30))
+    admin=float(bk['aktif_dtsen'])*iw.get('Aktif DTSEN',1)+dmax*iw.get('Desil DTSEN',1)+float(bk['no_kip'])*iw.get('No. KIP',1)+float(bk['no_kks'])*iw.get('No. KKS',1)
+    economy=2*pmax*iw.get('Pekerjaan Ortu',1)+2*pmax*iw.get('Penghasilan Ortu',1)
+    home=sum(pmax*iw.get(k,1) for k in ['Kepemilikan Rumah','Sumber Listrik','Luas Tanah','Luas Bangunan','Sumber Air','MCK'])
+    other=pmax*iw.get('Prestasi Siswa',1)+pmax*iw.get('Jumlah Tanggungan',1)+distmax*iw.get('Jarak Pusat Kota (KM)',1)
+    return {'administrasi':admin,'ekonomi':economy,'hunian':home,'tanggungan_prestasi_jarak':other}
+
+def dynamic_score_bounds(cfg):
+    bounds=dynamic_dimension_bounds(cfg)
+    return 0.0,float(sum(bounds.values()))
+
+def _contains(v, words):
+    t=str(v).lower().strip(); return any(w in t for w in words)
+def _p(cfg,key): return float(cfg['bobot_prioritas_umum'][key])
+def _jarak_points(v,cfg):
+    try: x=float(v)
+    except: x=0
+    if x>30:return float(cfg['jarak_pusat_kota']['prioritas']['P1']['poin'])
+    if 21<=x<=30:return float(cfg['jarak_pusat_kota']['prioritas']['P2']['poin'])
+    if 11<=x<=20:return float(cfg['jarak_pusat_kota']['prioritas']['P3']['poin'])
+    if 5<=x<11:return float(cfg['jarak_pusat_kota']['prioritas']['P4']['poin'])
+    return float(cfg['jarak_pusat_kota']['prioritas']['P5']['poin'])
+
+def _trap(x,a,b,c,d):
+    arr=np.asarray(x,dtype=float)
+    if b==a: left=np.where(arr>=b,1.0,0.0)
+    else: left=np.clip((arr-a)/(b-a),0.0,1.0)
+    if d==c: right=np.where(arr<=c,1.0,0.0)
+    else: right=np.clip((d-arr)/(d-c),0.0,1.0)
+    y=np.minimum(left,right)
+    y=np.where((arr>=b)&(arr<=c),1.0,y)
+    y=np.where((arr<a)|(arr>d),0.0,y)
+    if b==a: y=np.where(arr==a,1.0,y)
+    if d==c: y=np.where(arr==d,1.0,y)
+    return float(y) if y.ndim==0 else y
+
+def _tri(x,a,b,c):
+    arr=np.asarray(x,dtype=float)
+    left=np.zeros_like(arr) if b==a else np.clip((arr-a)/(b-a),0.0,1.0)
+    right=np.zeros_like(arr) if c==b else np.clip((c-arr)/(c-b),0.0,1.0)
+    y=np.minimum(left,right)
+    y=np.where(arr==b,1.0,y)
+    y=np.where((arr<=a)|(arr>=c),0.0,y)
+    return float(y) if y.ndim==0 else y
+
+def _centroid_fuzzy(dimensions):
+    # Four fuzzy dimensions, Mamdani-style aggregation to linguistic output sets.
+    x=np.linspace(0,1,1001)
+    # Average normalized dimensions weighted equally; overlapping triangular/trapezoidal memberships.
+    z=float(np.mean(dimensions))
+    low=_trap(z,0,0,0.28,0.48)
+    mid=_tri(z,0.30,0.50,0.70)
+    high=_tri(z,0.52,0.75,0.94)
+    very=_trap(z,0.78,0.92,1,1)
+    out=np.maximum.reduce([np.minimum(low,_trap(x,0,0,0.25,0.48)),np.minimum(mid,_tri(x,0.25,0.50,0.75)),np.minimum(high,_tri(x,0.50,0.76,1.0)),np.minimum(very,_trap(x,0.75,0.90,1,1))])
+    return float(np.trapezoid(x*out,x)/np.trapezoid(out,x)) if np.trapezoid(out,x)>0 else 0.0
+
+def evaluate_row(row,cfg):
+    bk,bu=cfg['bobot_khusus'],cfg['bobot_prioritas_umum']; d={}; veto=False; reasons=[]
+    active=str(row.get('Aktif DTSEN','')).lower(); d['Aktif DTSEN']=float(bk['aktif_dtsen']) if 'aktif' in active and 'tidak' not in active else 0
+    m=re.search(r'\d+',str(row.get('Desil DTSEN',''))); desil=int(m.group()) if m else 0
+    d['Desil DTSEN']=float(bk['desil'].get(str(desil),0))
+    if desil>=5: veto=True; reasons.append(f'Desil {desil} (gugur administratif)')
+    for col,key in [('No. KIP','no_kip'),('No. KKS','no_kks')]:
+        v=str(row.get(col,'')).strip().lower(); d[col]=float(bk[key]) if v not in ['','-','0','nan','none','tidak diketahui','tidak ada'] else 0
+    def job(v,is_mom=False):
+        t=str(v).lower()
+        if _contains(t,['belum','tidak bekerja']) or (is_mom and 'ibu rumah tangga' in t):return _p(cfg,'P1')
+        if _contains(t,['buruh','harian lepas','pembantu']):return _p(cfg,'P2')
+        if _contains(t,['tukang','mekanik','sopir','penata','seniman']):return _p(cfg,'P3')
+        if _contains(t,['pedagang','petani','pekebun','peternak','nelayan']):return _p(cfg,'P4')
+        if _contains(t,['guru','perawat','bidan','karyawan','swasta','honorer','pensiunan']):return _p(cfg,'P5')
+        return _p(cfg,'P6')
+    d['Pekerjaan Ortu']=job(row.get('Pekerjaan Ayah',''))+job(row.get('Pekerjaan Ibu',''),True)
+    def income(v):
+        t=str(v).lower()
+        if 'tidak berpenghasilan' in t:return _p(cfg,'P1')
+        if '<' in t or 'kurang' in t:return _p(cfg,'P2')
+        if '1.000.000' in t and '2.500.000' in t:return _p(cfg,'P3')
+        if '2.500.001' in t:return _p(cfg,'P4')
+        return _p(cfg,'P5')
+    d['Penghasilan Ortu']=income(row.get('Penghasilan Ayah',''))+income(row.get('Penghasilan Ibu',''))
+    rumah=str(row.get('Kepemilikan Rumah','')).lower(); d['Kepemilikan Rumah']=_p(cfg,'P1') if _contains(rumah,['bebas sewa','menumpang']) else _p(cfg,'P2') if _contains(rumah,['kontrak','sewa']) else _p(cfg,'P3') if 'milik sendiri' in rumah else _p(cfg,'P4')
+    listrik=str(row.get('Sumber Listrik','')).lower(); d['Sumber Listrik']=_p(cfg,'P1') if 'tidak ada' in listrik else _p(cfg,'P2') if 'menumpang' in listrik else _p(cfg,'P3') if 'genset' in listrik else _p(cfg,'P4')
+    tanah=str(row.get('Luas Tanah','')).lower(); d['Luas Tanah']=_p(cfg,'P1') if 'tidak memiliki' in tanah or '0 m2' in tanah else _p(cfg,'P2') if 'sempit' in tanah or '< 50' in tanah else _p(cfg,'P3') if '50-100' in tanah or 'sederhana' in tanah else _p(cfg,'P4') if '101-200' in tanah else _p(cfg,'P5')
+    bang=str(row.get('Luas Bangunan',row.get('Sumber Bangunan',''))).lower(); d['Luas Bangunan']=_p(cfg,'P1') if '< 21' in bang or 'darurat' in bang else _p(cfg,'P2') if '21 - 36' in bang or 'kecil' in bang else _p(cfg,'P3') if '37-60' in bang or 'sederhana' in bang else _p(cfg,'P4') if '61-100' in bang else _p(cfg,'P5')
+    air=str(row.get('Sumber Air','')).lower(); d['Sumber Air']=_p(cfg,'P1') if _contains(air,['mata air','sungai','danau','waduk','hujan']) else _p(cfg,'P2') if 'sumur gali' in air else _p(cfg,'P3') if _contains(air,['bor','pompa','isi ulang']) else _p(cfg,'P4')
+    mck=str(row.get('MCK','')).lower(); d['MCK']=_p(cfg,'P1') if 'berbagi' in mck else _p(cfg,'P2') if 'diluar' in mck else _p(cfg,'P3')
+    prest=str(row.get('Prestasi Siswa','')).lower(); d['Prestasi Siswa']=_p(cfg,'P1') if 'nasional' in prest else _p(cfg,'P2') if 'provinsi' in prest or 'provensi' in prest else _p(cfg,'P3') if 'kabupaten' in prest or 'kota' in prest else _p(cfg,'P4') if 'sekolah' in prest else _p(cfg,'P5')
+    tang=str(row.get('Jumlah Tanggungan','')); mt=re.search(r'\d+',tang); nt=int(mt.group()) if mt else 0; d['Jumlah Tanggungan']=_p(cfg,'P1') if nt>=6 else _p(cfg,'P2') if nt==5 else _p(cfg,'P3') if nt==4 else _p(cfg,'P4') if nt==3 else _p(cfg,'P5') if nt==2 else _p(cfg,'P6')
+    d['Jarak Pusat Kota (KM)']=_jarak_points(row.get('Jarak Pusat Kota (KM)',0),cfg)
+    iw=cfg.get('bobot_individual', {})
+    d={k:float(v)*float(iw.get(k,1.0)) for k,v in d.items()}
+    total=sum(d.values()); min_score,max_score=dynamic_score_bounds(cfg)
+    # Four interpretable dimensions; each denominator follows the current rules/bobot config.
+    bounds=dynamic_dimension_bounds(cfg)
+    dims=[(d['Aktif DTSEN']+d['Desil DTSEN']+d['No. KIP']+d['No. KKS'])/(bounds['administrasi'] or 1),
+          (d['Pekerjaan Ortu']+d['Penghasilan Ortu'])/(bounds['ekonomi'] or 1),
+          (d['Kepemilikan Rumah']+d['Sumber Listrik']+d['Luas Tanah']+d['Luas Bangunan']+d['Sumber Air']+d['MCK'])/(bounds['hunian'] or 1),
+          (d['Prestasi Siswa']+d['Jumlah Tanggungan']+d['Jarak Pusat Kota (KM)'])/(bounds['tanggungan_prestasi_jarak'] or 1)]
+    weights=cfg.get('bobot_kriteria',{}); dims=[float(np.clip(v,0,1))*float(weights.get(k,1)) for v,k in zip(dims,['administrasi','ekonomi','hunian','tanggungan_prestasi_jarak'])]
+    den=sum(float(weights.get(k,1)) for k in ['administrasi','ekonomi','hunian','tanggungan_prestasi_jarak']) or 1
+    dims=[v/den*4 for v in dims]
+    fuzzy=0.0 if veto else _centroid_fuzzy(dims)
+    fm=cfg['fuzzy_membership']
+    kategori='GUGUR ADMINISTRATIF' if veto else 'SANGAT LAYAK' if fuzzy>=fm['sangat_layak_min'] else 'LAYAK' if fuzzy>=fm['layak_min'] else 'DIPERTIMBANGKAN' if fuzzy>=fm['dipertimbangkan_min'] else 'KURANG LAYAK'
+    return {'Skor_Pakar':round(total,2),'Indeks_Fuzzy':round(fuzzy,4),'Kategori_FDSS':kategori,'Kategori_Keputusan':kategori,'Flag_Gugur':veto,'Keterangan_Pakar':'; '.join(reasons) if reasons else 'Memenuhi syarat administratif','Keterangan':'; '.join(reasons) if reasons else 'Memenuhi syarat administratif','Rincian_JSON':json.dumps(d,ensure_ascii=False),'Detail_Poin':d,'_detail':d}
+
+def evaluate_dataframe(df,cfg):
+    clean,profile=clean_data(df); rows=[evaluate_row(r,cfg) for _,r in clean.iterrows()]
+    result=pd.concat([clean.reset_index(drop=True),pd.DataFrame(rows)],axis=1)
+    eligible=result[~result.Flag_Gugur].copy(); eligible['Peringkat']=eligible['Indeks_Fuzzy'].rank(ascending=False,method='min').astype(int)
+    eligible=eligible.sort_values(['Peringkat','Skor_Pakar'],ascending=[True,False])
+    result['Peringkat']=0; result.loc[eligible.index,'Peringkat']=eligible.Peringkat
+    result['Status_Seleksi']=np.where(result.Flag_Gugur,'GUGUR ADMINISTRATIF',result.Kategori_FDSS)
+    return result.sort_values(['Flag_Gugur','Peringkat','Skor_Pakar'],ascending=[True,True,False]).reset_index(drop=True),profile
+
+def saw_ranking(df,cfg):
+    clean,_=clean_data(df)
+    detail_rows=[evaluate_row(r,cfg)['_detail'] for _,r in clean.iterrows()]
+    mat=pd.DataFrame(detail_rows).fillna(0.0)
+    group_map={
+      'administrasi':['Aktif DTSEN','Desil DTSEN','No. KIP','No. KKS'],
+      'ekonomi':['Pekerjaan Ortu','Penghasilan Ortu'],
+      'hunian':['Kepemilikan Rumah','Sumber Listrik','Luas Tanah','Luas Bangunan','Sumber Air','MCK'],
+      'tanggungan_prestasi_jarak':['Prestasi Siswa','Jumlah Tanggungan','Jarak Pusat Kota (KM)']}
+    group_w=cfg.get('bobot_kriteria',{}); individual=cfg.get('bobot_individual',{})
+    score=pd.Series(0.0,index=mat.index)
+    for group,cols in group_map.items():
+        gw=float(group_w.get(group,1.0)); per=gw/max(len(cols),1)
+        for col in cols:
+            denom=float(mat[col].max()) or 1.0
+            score += (mat[col]/denom)*per*float(individual.get(col,1.0))
+    result=clean.copy(); result['SAW_Score']=score
+    result['Flag_Gugur']=[evaluate_row(r,cfg)['Flag_Gugur'] for _,r in clean.iterrows()]
+    result=result[~result.Flag_Gugur].copy()
+    result['SAW_Rank']=result.SAW_Score.rank(ascending=False,method='min').astype(int)
+    return result.sort_values(['SAW_Rank','SAW_Score'],ascending=[True,False])
+
+def sensitivity_analysis(df,cfg):
+    from scipy.stats import spearmanr
+    scenarios={}
+    for name in ['Baseline','Afirmasi Ekonomi Ekstrem','Afirmasi Wilayah Pelosok']:
+        c=json.loads(json.dumps(cfg))
+        if name=='Afirmasi Ekonomi Ekstrem':
+            for k in ['Pekerjaan Ortu','Penghasilan Ortu']: c.setdefault('bobot_individual',{})[k]=1.5
+            for k in ['No. KIP','No. KKS']: c.setdefault('bobot_individual',{})[k]=0.7
+        elif name=='Afirmasi Wilayah Pelosok': c.setdefault('bobot_individual',{})['Jarak Pusat Kota (KM)']=2.0
+        ev,_=evaluate_dataframe(df,c); scenarios[name]=ev[~ev.Flag_Gugur][['No_Pendaftaran','Nama Siswa','Indeks_Fuzzy','Peringkat']].copy()
+    base=scenarios['Baseline'].set_index('No_Pendaftaran')['Peringkat']; correlations={}
+    for name,tab in scenarios.items():
+        other=tab.set_index('No_Pendaftaran')['Peringkat']; common=base.index.intersection(other.index)
+        correlations[name]=float(spearmanr(base.loc[common],other.loc[common]).statistic) if len(common)>1 else 1.0
+    return scenarios,correlations
+
+
+# Alias kompatibilitas untuk versi app.py yang lebih lama.
 def evaluate_applicant(row, cfg):
-    skor = 0
-    gagal_mutlak = False
-    alasan_gugur = []
-    detail = {}
-
-    bk = cfg["bobot_khusus"]
-    bu = cfg["bobot_prioritas_umum"]
-
-    # 1. Aktif DTSEN (+100)
-    t_dtsen = str(row.get("Aktif DTSEN", "")).lower().strip()
-    if "aktif" in t_dtsen and "tidak" not in t_dtsen:
-        skor += bk["aktif_dtsen"]
-        detail["Aktif DTSEN"] = bk["aktif_dtsen"]
-    else:
-        detail["Aktif DTSEN"] = 0
-
-    # 2. Desil DTSEN (1=150, 2=100, 3=70, 4=30, 5-10=Gugur Mutlak)
-    match = re.search(r"\d+", str(row.get("Desil DTSEN", "")))
-    if match:
-        d = int(match.group())
-        if str(d) in bk["desil"]:
-            skor += bk["desil"][str(d)]
-            detail["Desil DTSEN"] = bk["desil"][str(d)]
-        elif d >= 5:
-            gagal_mutlak = True
-            alasan_gugur.append(f"Terdeteksi pada Desil {d} (Aturan: Desil 5-10 Tidak Memenuhi Syarat)")
-            detail["Desil DTSEN"] = 0
-    else:
-        detail["Desil DTSEN"] = 0
-
-    # 3. No. KIP (+100)
-    t_kip = str(row.get("No. KIP", "")).strip()
-    if t_kip not in ["-", "", "0", "nan", "None", "Tidak Diketahui", "Tidak Ada"]:
-        skor += bk["no_kip"]
-        detail["No. KIP"] = bk["no_kip"]
-    else:
-        detail["No. KIP"] = 0
-
-    # 4. No. KKS (+100)
-    t_kks = str(row.get("No. KKS", "")).strip()
-    if t_kks not in ["-", "", "0", "nan", "None", "Tidak Diketahui", "Tidak Ada"]:
-        skor += bk["no_kks"]
-        detail["No. KKS"] = bk["no_kks"]
-    else:
-        detail["No. KKS"] = 0
-
-    # 5. Pekerjaan Ayah & Ibu
-    def kasta_pekerjaan(teks, is_ibu=False):
-        t = str(teks).lower().strip()
-        if any(k in t for k in ["belum", "tidak bekerja"]):
-            return bu["P1"]
-        if is_ibu and "ibu rumah tangga" in t:
-            return bu["P1"]
-        if any(k in t for k in ["buruh", "harian lepas", "pembantu"]):
-            return bu["P2"]
-        if any(k in t for k in [
-            "tukang", "tabib", "paraji", "mekanik", "sopir", "pandai besi",
-            "penata", "seniman", "ustadz", "mubaligh"
-        ]):
-            return bu["P3"]
-        if any(k in t for k in [
-            "perdagangan", "pedagang", "petani", "pekebun", "peternak",
-            "nelayan", "perikanan", "industri", "konstruksi", "transportasi"
-        ]):
-            return bu["P4"]
-        if any(k in t for k in [
-            "guru", "perawat", "bidan", "karyawan", "swasta", "honorer",
-            "tata usaha", "operator", "wartawan", "pensiunan"
-        ]):
-            return bu["P5"]
-        return bu["P6"]
-
-    p_ayah = kasta_pekerjaan(row.get("Pekerjaan Ayah", ""), False)
-    p_ibu = kasta_pekerjaan(row.get("Pekerjaan Ibu", ""), True)
-    skor += (p_ayah + p_ibu)
-    detail["Pekerjaan Ortu"] = p_ayah + p_ibu
-
-    # 6. Tingkat Penghasilan Ayah & Ibu
-    def kasta_penghasilan(teks):
-        t = str(teks).lower().strip()
-        if "tidak berpenghasilan" in t:
-            return bu["P1"]
-        elif "<" in t or "kurang" in t or ("1.000.000" in t and "–" not in t and "-" not in t):
-            return bu["P2"]
-        elif "1.000.000" in t and "2.500.000" in t:
-            return bu["P3"]
-        elif "2.500.001" in t:
-            return bu["P4"]
-        elif ">" in t or "4.000.000" in t:
-            return bu["P5"]
-        return bu["P5"]
-
-    g_ayah = kasta_penghasilan(row.get("Penghasilan Ayah", ""))
-    g_ibu = kasta_penghasilan(row.get("Penghasilan Ibu", ""))
-    skor += (g_ayah + g_ibu)
-    detail["Penghasilan Ortu"] = g_ayah + g_ibu
-
-    # 7. Kepemilikan Rumah
-    t_rumah = str(row.get("Kepemilikan Rumah", "")).lower()
-    if "bebas sewa" in t_rumah or "menumpang" in t_rumah: p_rumah = bu["P1"]
-    elif "kontrak" in t_rumah or "sewa" in t_rumah: p_rumah = bu["P2"]
-    elif "milik sendiri" in t_rumah: p_rumah = bu["P3"]
-    else: p_rumah = bu["P4"]
-    skor += p_rumah
-
-    # 8. Sumber Listrik
-    t_listrik = str(row.get("Sumber Listrik", "")).lower()
-    if "tidak ada" in t_listrik: p_listrik = bu["P1"]
-    elif "menumpang" in t_listrik: p_listrik = bu["P2"]
-    elif "genset" in t_listrik or "mandiri" in t_listrik: p_listrik = bu["P3"]
-    else: p_listrik = bu["P4"]
-    skor += p_listrik
-
-    # 9. Luas Tanah
-    t_tanah = str(row.get("Luas Tanah", "")).lower()
-    if "tidak memiliki" in t_tanah or "0 m2" in t_tanah: p_tanah = bu["P1"]
-    elif "< 50" in t_tanah or "sempit" in t_tanah: p_tanah = bu["P2"]
-    elif "50-100" in t_tanah or "sederhana" in t_tanah: p_tanah = bu["P3"]
-    elif "101-200" in t_tanah or "menengah" in t_tanah: p_tanah = bu["P4"]
-    else: p_tanah = bu["P5"]
-    skor += p_tanah
-
-    # 10. Luas / Sumber Bangunan
-    col_b = "Luas Bangunan" if "Luas Bangunan" in row else "Sumber Bangunan"
-    t_bangunan = str(row.get(col_b, "")).lower()
-    if "< 21" in t_bangunan or "sangat sempit" in t_bangunan or "darurat" in t_bangunan: p_bangunan = bu["P1"]
-    elif "21 - 36" in t_bangunan or "21-36" in t_bangunan or "kecil" in t_bangunan: p_bangunan = bu["P2"]
-    elif "37-60" in t_bangunan or "sederhana" in t_bangunan: p_bangunan = bu["P3"]
-    elif "61-100" in t_bangunan or "menengah" in t_bangunan: p_bangunan = bu["P4"]
-    else: p_bangunan = bu["P5"]
-    skor += p_bangunan
-
-    # 11. Sumber Air
-    t_air = str(row.get("Sumber Air", "")).lower()
-    if any(w in t_air for w in ["mata air", "sungai", "danau", "waduk", "hujan"]): p_air = bu["P1"]
-    elif "sumur gali" in t_air or "terlindung" in t_air: p_air = bu["P2"]
-    elif "bor" in t_air or "pompa" in t_air or "isi ulang" in t_air: p_air = bu["P3"]
-    else: p_air = bu["P4"]
-    skor += p_air
-
-    # 12. MCK
-    t_mck = str(row.get("MCK", "")).lower()
-    if "berbagi" in t_mck: p_mck = bu["P1"]
-    elif "diluar" in t_mck: p_mck = bu["P2"]
-    else: p_mck = bu["P3"]
-    skor += p_mck
-
-    detail["Rumah & Sanitasi"] = p_rumah + p_listrik + p_tanah + p_bangunan + p_air + p_mck
-
-    # 13. Prestasi Siswa
-    t_prestasi = str(row.get("Prestasi Siswa", "")).lower()
-    if "nasional" in t_prestasi: p_prestasi = bu["P1"]
-    elif "provinsi" in t_prestasi or "provensi" in t_prestasi: p_prestasi = bu["P2"]
-    elif "kabupaten" in t_prestasi or "kota" in t_prestasi: p_prestasi = bu["P3"]
-    elif "sekolah" in t_prestasi: p_prestasi = bu["P4"]
-    else: p_prestasi = bu["P5"]
-    skor += p_prestasi
-
-    # 14. Jumlah Tanggungan
-    t_tanggungan = str(row.get("Jumlah Tanggungan", "")).lower().strip()
-    if ">6" in t_tanggungan or "6" in t_tanggungan: p_tanggungan = bu["P1"]
-    elif "5" in t_tanggungan: p_tanggungan = bu["P2"]
-    elif "4" in t_tanggungan: p_tanggungan = bu["P3"]
-    elif "3" in t_tanggungan: p_tanggungan = bu["P4"]
-    elif "2" in t_tanggungan: p_tanggungan = bu["P5"]
-    else: p_tanggungan = bu["P6"]
-    skor += p_tanggungan
-
-    detail["Prestasi & Tanggungan"] = p_prestasi + p_tanggungan
-
-    SKOR_MIN, SKOR_MAX = 115.0, 810.0
-    if gagal_mutlak:
-        indeks_fuzzy = 0.0
-        kategori_fdss = "TIDAK MEMENUHI SYARAT"
-    else:
-        indeks_fuzzy = float(np.clip((skor - SKOR_MIN) / (SKOR_MAX - SKOR_MIN), 0.0, 1.0))
-        fm = cfg["fuzzy_membership"]
-        if indeks_fuzzy >= fm["sangat_layak_min"]:
-            kategori_fdss = "SANGAT LAYAK"
-        elif indeks_fuzzy >= fm["layak_min"]:
-            kategori_fdss = "LAYAK"
-        elif indeks_fuzzy >= fm["dipertimbangkan_min"]:
-            kategori_fdss = "DIPERTIMBANGKAN"
-        else:
-            kategori_fdss = "KURANG LAYAK"
-
-    return {
-        "Skor_Pakar": skor,
-        "Indeks_Fuzzy": round(indeks_fuzzy, 4),
-        "Kategori_Keputusan": kategori_fdss,
-        "Flag_Gugur": gagal_mutlak,
-        "Keterangan": "; ".join(alasan_gugur) if alasan_gugur else "Memenuhi Syarat Administratif",
-        "Detail_Poin": detail
-    }
+    return evaluate_row(row, cfg)
