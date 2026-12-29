@@ -11,6 +11,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from fdss_engine import load_rules, evaluate_applicant
+from pathlib import Path
 
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA ANTARMUKA PROFESIONAL
@@ -27,7 +28,7 @@ st.set_page_config(
 LOGO_PATH = Path(__file__).parent / "logo_unived.png"
 LOGO_DATA_URI = ""
 if LOGO_PATH.exists():
-    LOGO_DATA_URI = "data:image/png;base64," + base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+    st.sidebar.image(str(LOGO_PATH), width=130)
 # ==========================================
 # CUSTOM SIDEBAR - REALTIME DATABASE THEME
 # ==========================================
