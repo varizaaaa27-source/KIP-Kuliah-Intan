@@ -20,7 +20,80 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+# ==========================================
+# CUSTOM SIDEBAR - REALTIME DATABASE THEME
+# ==========================================
 
+st.markdown("""
+<style>
+
+/* Background Sidebar */
+[data-testid="stSidebar"] {
+    background: linear-gradient(
+        180deg,
+        #DCEEFF 0%,
+        #C5E2FF 55%,
+        #A8D2FF 100%
+    ) !important;
+
+    border-right: 2px solid #8BC5F5;
+}
+
+/* Area dalam Sidebar */
+[data-testid="stSidebar"] > div:first-child {
+    background: transparent;
+}
+
+/* Tulisan Sidebar */
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span,
+[data-testid="stSidebar"] label {
+    color: #123B65 !important;
+}
+
+/* Judul Sidebar */
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: #123B65 !important;
+    font-weight: 700;
+}
+
+/* Tombol Sidebar */
+[data-testid="stSidebar"] .stButton button {
+    background: linear-gradient(
+        90deg,
+        #168BEA,
+        #36B5F5
+    );
+
+    color: white !important;
+    border: none;
+    border-radius: 12px;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+/* Efek Hover Tombol */
+[data-testid="stSidebar"] .stButton button:hover {
+    background: #0875CF;
+    color: white !important;
+    border: none;
+    transform: translateY(-2px);
+}
+
+/* Garis Pemisah */
+[data-testid="stSidebar"] hr {
+    border-color: #A6D2F5;
+}
+
+/* Icon Sidebar */
+[data-testid="stSidebar"] svg {
+    color: #168BEA;
+}
+
+</style>
+""", unsafe_allow_html=True)
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
