@@ -1,4 +1,5 @@
 import os
+import base64
 import io
 import json
 import time
@@ -9,7 +10,7 @@ import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from fdss_engine import load_rules, evaluate_row as evaluate_applicant
+from fdss_engine import load_rules, evaluate_applicant
 
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA ANTARMUKA PROFESIONAL
@@ -20,6 +21,13 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# Logo resmi Universitas Lembah Dempo (file logo_unived.png harus berada
+# satu folder dengan app.py di repository GitHub).
+LOGO_PATH = Path(__file__).parent / "logo_unived.png"
+LOGO_DATA_URI = ""
+if LOGO_PATH.exists():
+    LOGO_DATA_URI = "data:image/png;base64," + base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
 # ==========================================
 # CUSTOM SIDEBAR - REALTIME DATABASE THEME
 # ==========================================
@@ -137,6 +145,14 @@ st.markdown("""
                     0 0 0 50px rgba(255,255,255,0.025);
     }
 
+    .hero-header .unived-hero-logo {
+        width: 54px;
+        height: 54px;
+        object-fit: contain;
+        vertical-align: middle;
+        margin-right: 12px;
+        background: transparent;
+    }
     .hero-header h1 {
         font-size: clamp(1.45rem, 2.5vw, 2rem);
         line-height: 1.3;
@@ -436,7 +452,7 @@ if "last_sync" not in st.session_state:
 st.markdown(f"""
 <div class="hero-header">
     <div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: {datetime.now().strftime('%d %b %Y %H:%M:%S')} WIB</div>
-    <h1>🎓 Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
+    <h1><img class="unived-hero-logo" src="{LOGO_DATA_URI}" alt="Logo Universitas Lembah Dempo" /> Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
 </div>
 """, unsafe_allow_html=True)
@@ -502,7 +518,10 @@ html body [data-testid="stSidebar"] svg {
 
 
 with st.sidebar:
-    st.image("https://cdn-icons-png.flaticon.com/512/3135/3135715.png", width=68)
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), width=104)
+    else:
+        st.warning("File logo_unived.png belum diunggah ke repository.")
     if st.session_state.logged_in:
         role_color = {"admin": "#DC2626", "operator": "#2563EB", "pendaftar": "#059669"}.get(st.session_state.user_role, "#475569")
         st.markdown(f"<span class='role-badge' style='background:{role_color}; color:white;'>AKSES: {st.session_state.user_role.upper()}</span>", unsafe_allow_html=True)
