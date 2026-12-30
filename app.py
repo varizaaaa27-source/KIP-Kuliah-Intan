@@ -147,20 +147,33 @@ st.markdown("""
     }
 
     .hero-header .unived-hero-logo {
-        width: 54px;
-        height: 54px;
+        display: inline-block;
+        flex: 0 0 58px;
+        width: 58px;
+        height: 58px;
         object-fit: contain;
         vertical-align: middle;
-        margin-right: 12px;
-        background: transparent;
+        margin-right: 14px;
+        background: #FFFFFF;
+        border: 2px solid rgba(255,255,255,0.9);
+        border-radius: 50%;
+        padding: 3px;
+        box-sizing: border-box;
     }
     .hero-header h1 {
+        display: flex;
+        align-items: center;
+        gap: 0;
         font-size: clamp(1.45rem, 2.5vw, 2rem);
         line-height: 1.3;
         font-weight: 800;
         margin: 0 0 0.5rem 0;
         color: #FFFFFF;
         letter-spacing: -0.03em;
+    }
+    .hero-header h1 .unived-hero-logo { vertical-align: middle; }
+    @media (max-width: 640px) {
+        .hero-header .unived-hero-logo { flex-basis: 46px; width: 46px; height: 46px; margin-right: 10px; }
     }
 
     .hero-header p {
@@ -520,7 +533,7 @@ html body [data-testid="stSidebar"] svg {
 
 with st.sidebar:
     if LOGO_PATH.exists():
-        st.image(str(LOGO_PATH), width=104)
+        st.image(str(LOGO_PATH), width=112)
     else:
         st.warning("File logo_unived.png belum diunggah ke repository.")
     if st.session_state.logged_in:
