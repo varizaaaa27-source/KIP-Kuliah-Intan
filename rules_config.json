@@ -1,7 +1,7 @@
 {
     "version": "3.0.0-RealTime",
     "institution": "Universitas Lembah Dempo",
-    "last_updated": "2026-12-23 04:39:30",
+    "last_updated": "2026-12-26 08:53:49",
     "bobot_khusus": {
         "aktif_dtsen": 100,
         "no_kip": 100,
@@ -25,5 +25,25 @@
         "sangat_layak_min": 0.75,
         "layak_min": 0.55,
         "dipertimbangkan_min": 0.4
-    }
+    },
+    "bobot_dimensi": {
+        "C1": 0.35,
+        "C2": 0.3,
+        "C3": 0.2,
+        "C4": 0.15
+    },
+    "acuan_maks_dimensi": {
+        "C1": 450,
+        "C2": 120,
+        "C3": 180,
+        "C4": 90
+    },
+    "aturan_jarak_km": {
+        ">30": "P1",
+        "21-30": "P2",
+        "11-20": "P3",
+        "5-10": "P4",
+        "<5": "P5"
+    },
+    "pengali": {}
 }

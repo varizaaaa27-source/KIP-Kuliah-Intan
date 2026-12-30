@@ -1,17 +1,16 @@
 import os
-import base64
 import io
 import json
 import time
 import sqlite3
 import hashlib
 from datetime import datetime
-from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
-from fdss_engine import load_rules, evaluate_applicant
+from fdss_engine import (load_rules, evaluate_applicant, bersihkan_data, siapkan_db,
+                         batch_reevaluate, kategori, rentang_skor, peringkat_adil, trap, trimf, U)
 
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA ANTARMUKA PROFESIONAL
@@ -23,354 +22,58 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Logo resmi Universitas Lembah Dempo.
-# Simpan logo_unived.png satu folder dengan app.py di repository GitHub.
-APP_DIR = Path(__file__).resolve().parent
-LOGO_PATH = APP_DIR / "logo_unived.png"
-LOGO_BYTES = LOGO_PATH.read_bytes() if LOGO_PATH.is_file() else None
-# ==========================================
-# CUSTOM SIDEBAR - REALTIME DATABASE THEME
-# ==========================================
-
-st.markdown("""
-<style>
-
-/* Tema sidebar biru muda seperti Firebase Realtime Database */
-section[data-testid="stSidebar"],
-section[data-testid="stSidebar"] > div,
-section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
-    border-right: 2px solid #176B70 !important;
-}
-
-/* Seluruh teks sidebar */
-section[data-testid="stSidebar"] p,
-section[data-testid="stSidebar"] span,
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] .stMarkdown,
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
-    color: #E6F1F5 !important;
-}
-
-section[data-testid="stSidebar"] h1,
-section[data-testid="stSidebar"] h2,
-section[data-testid="stSidebar"] h3 {
-    color: #E6F1F5 !important;
-    font-weight: 700;
-}
-
-/* Tombol sidebar */
-section[data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(100deg, #173D5B, #176B70) !important;
-    color: #FFFFFF !important;
-    border: 1px solid #176B70 !important;
-    border-radius: 12px !important;
-    font-weight: 600;
-    transition: 0.3s;
-}
-
-section[data-testid="stSidebar"] .stButton button:hover {
-    background: #14566A !important;
-    color: #FFFFFF !important;
-    transform: translateY(-2px);
-}
-
-section[data-testid="stSidebar"] hr {
-    border-color: #2A7180 !important;
-}
-
-section[data-testid="stSidebar"] svg {
-    color: #7DD3C7;
-}
-
-</style>
-""", unsafe_allow_html=True)
 st.markdown("""
 <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    :root {
-        --navy: #10243A;
-        --blue: #1D4968;
-        --teal: #0F766E;
-        --gold: #E8A838;
-        --ink: #172B3A;
-        --muted: #647789;
-        --line: #E3EAF0;
-    }
-
-
-    /* Banner utama: logo ditampilkan dengan st.image agar tidak menjadi broken image */
-    .st-key-hero_banner {
-        background: linear-gradient(120deg, #10243A 0%, #1D4968 58%, #176B70 100%);
-        padding: 2rem 2.3rem;
-        border-radius: 22px;
-        color: #FFFFFF;
-        margin-bottom: 1.8rem;
-        border: 1px solid rgba(255,255,255,0.12);
-        border-left: 6px solid #E8A838;
-        box-shadow: 0 14px 34px rgba(16, 36, 58, 0.16);
-    }
-    .st-key-hero_banner [data-testid="stImage"] img {
-        object-fit: contain;
-        background: transparent;
-    }
-    .st-key-hero_banner .hero-title {
-        color: #FFFFFF !important;
-        font-size: clamp(1.35rem, 2.4vw, 2rem);
-        line-height: 1.3;
-        font-weight: 800;
-        margin: 0;
-        letter-spacing: -0.03em;
-    }
-    .st-key-hero_banner .hero-subtitle {
-        color: #DCEAF2 !important;
-        font-size: 0.94rem;
-        line-height: 1.7;
-        margin: 0.8rem 0 0 0;
-    }
-    @media (max-width: 640px) {
-        .st-key-hero_banner { padding: 1.2rem; border-radius: 16px; }
-    }
-\n    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-    }
-
-    .stApp {
-        background: linear-gradient(180deg, #F4F8FB 0%, #F8FAFC 45%, #F3F7FA 100%);
-        color: var(--ink);
-    }
-
-    [data-testid="stHeader"] {
-        background: rgba(244, 248, 251, 0.88);
-    }
-
-    .block-container {
-        max-width: 1500px;
-        padding-top: 2rem;
-        padding-bottom: 3rem;
-    }
-
-    /* Banner utama */
     .hero-header {
-        position: relative;
-        overflow: hidden;
-        background: linear-gradient(120deg, #10243A 0%, #1D4968 58%, #176B70 100%);
-        padding: 2.1rem 2.4rem;
-        border-radius: 22px;
+        background: linear-gradient(135deg, #0B192C 0%, #1E3E62 60%, #2C5364 100%);
+        padding: 2rem 2.5rem;
+        border-radius: 18px;
         color: #FFFFFF;
-        margin-bottom: 1.8rem;
-        border: 1px solid rgba(255,255,255,0.12);
-        border-left: 6px solid var(--gold);
-        box-shadow: 0 14px 34px rgba(16, 36, 58, 0.16);
+        margin-bottom: 1.5rem;
+        border-left: 6px solid #F59E0B;
+        box-shadow: 0 12px 28px rgba(11, 25, 44, 0.18);
     }
-
-    .hero-header:after {
-        content: "";
-        position: absolute;
-        width: 230px;
-        height: 230px;
-        right: -65px;
-        top: -105px;
-        border-radius: 50%;
-        border: 1px solid rgba(255,255,255,0.15);
-        box-shadow: 0 0 0 24px rgba(255,255,255,0.035),
-                    0 0 0 50px rgba(255,255,255,0.025);
-    }
-
-    .hero-header .unived-hero-logo {
-        display: inline-block;
-        flex: 0 0 58px;
-        width: 58px;
-        height: 58px;
-        object-fit: contain;
-        vertical-align: middle;
-        margin-right: 14px;
-        background: #FFFFFF;
-        border: 2px solid rgba(255,255,255,0.9);
-        border-radius: 50%;
-        padding: 3px;
-        box-sizing: border-box;
-    }
-    .hero-header h1 {
-        display: flex;
-        align-items: center;
-        gap: 0;
-        font-size: clamp(1.45rem, 2.5vw, 2rem);
-        line-height: 1.3;
-        font-weight: 800;
-        margin: 0 0 0.5rem 0;
-        color: #FFFFFF;
-        letter-spacing: -0.03em;
-    }
-    .hero-header h1 .unived-hero-logo { vertical-align: middle; }
-    @media (max-width: 640px) {
-        .hero-header .unived-hero-logo { flex-basis: 46px; width: 46px; height: 46px; margin-right: 10px; }
-    }
-
-    .hero-header p {
-        font-size: 0.94rem;
-        color: #DCEAF2;
-        margin: 0;
-        line-height: 1.7;
-    }
+    .hero-header h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 0.4rem 0; color: #FFFFFF; }
+    .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
 
     .realtime-pill {
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        background: rgba(16, 185, 129, 0.16);
-        border: 1px solid rgba(110, 231, 183, 0.65);
-        color: #C7F9E5;
-        padding: 6px 13px;
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid #10B981;
+        color: #A7F3D0;
+        padding: 4px 12px;
         border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 700;
-        margin-bottom: 1rem;
-        letter-spacing: 0.02em;
+        font-size: 0.78rem;
+        font-weight: 600;
+        margin-bottom: 0.75rem;
     }
 
-    /* Kartu statistik */
     .kpi-card {
         background: #FFFFFF;
-        padding: 1.25rem 1.1rem;
-        min-height: 118px;
-        border-radius: 17px;
-        border: 1px solid var(--line);
-        border-top: 3px solid #2A7180;
-        box-shadow: 0 7px 20px rgba(20, 48, 70, 0.055);
-        text-align: left;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        padding: 1.2rem;
+        border-radius: 14px;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
+        text-align: center;
     }
-
-    .kpi-card span {
-        display: block;
-        font-size: 0.72rem;
-        font-weight: 700;
-        color: var(--muted);
-        text-transform: uppercase;
-        letter-spacing: 0.055em;
-        line-height: 1.5;
-    }
-
-    .kpi-card h2 {
-        font-size: 2rem;
-        font-weight: 800;
-        margin: 0.45rem 0 0 0;
-        color: var(--navy);
-        letter-spacing: -0.04em;
-    }
-
-    /* Navigasi sidebar: pertahankan tema biru muda */
-    section[data-testid="stSidebar"],
-    section[data-testid="stSidebar"] > div,
-    section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
-        border-right: 2px solid #176B70 !important;
-    }
-
-    section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: #E6F1F5 !important;
-    }
+    .kpi-card span { font-size: 0.8rem; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-card h2 { font-size: 1.85rem; font-weight: 800; margin: 0.25rem 0 0 0; color: #0F172A; }
 
     .role-badge {
         display: inline-block;
-        padding: 0.32rem 0.8rem;
+        padding: 0.25rem 0.75rem;
         border-radius: 999px;
-        font-size: 0.72rem;
-        font-weight: 800;
-        letter-spacing: 0.04em;
+        font-size: 0.78rem;
+        font-weight: 700;
         text-transform: uppercase;
     }
-
-    .stButton > button, .stDownloadButton > button {
-        border-radius: 11px;
-        border: 1px solid #D6E2EA;
-        font-weight: 700;
-        min-height: 2.65rem;
-        transition: all 0.2s ease;
-    }
-
-    .stButton > button[kind="primary"],
-    .stDownloadButton > button[kind="primary"] {
-        background: linear-gradient(100deg, #173D5B, #176B70);
-        color: white;
-        border: none;
-    }
-
-    .stButton > button:hover, .stDownloadButton > button:hover {
-        border-color: #176B70;
-        color: #14566A;
-        box-shadow: 0 5px 14px rgba(23, 73, 104, 0.10);
-    }
-
-    [data-testid="stTabs"] button {
-        font-weight: 700;
-        padding: 0.75rem 1rem;
-    }
-
-    [data-testid="stTabs"] button[aria-selected="true"] {
-        color: #176B70;
-    }
-
-    [data-testid="stDataFrame"], [data-testid="stTable"] {
-        border: 1px solid var(--line);
-        border-radius: 13px;
-        overflow: hidden;
-        background: #FFFFFF;
-    }
-
-    [data-testid="stExpander"] {
-        border: 1px solid var(--line);
-        border-radius: 13px;
-        background: rgba(255,255,255,0.82);
-    }
-
-    h1, h2, h3, h4 {
-        color: var(--navy);
-        letter-spacing: -0.025em;
-    }
-
-    div[data-testid="stMetric"] {
-        background: #FFFFFF;
-        border: 1px solid var(--line);
-        padding: 1rem;
-        border-radius: 14px;
-        box-shadow: 0 5px 15px rgba(20, 48, 70, 0.04);
-    }
-
-    @media (max-width: 768px) {
-        .block-container { padding: 1rem 1rem 2rem 1rem; }
-        .hero-header { padding: 1.5rem; border-radius: 16px; }
-        .kpi-card { min-height: 100px; padding: 1rem; }
-        .kpi-card h2 { font-size: 1.6rem; }
-    }
 </style>
 """, unsafe_allow_html=True)
-
-# Pengunci tema sidebar agar tidak tertimpa CSS komponen lain
-st.markdown("""
-<style>
-section[data-testid="stSidebar"],
-section[data-testid="stSidebar"] > div,
-section[data-testid="stSidebar"] [data-testid="stSidebarContent"],
-section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
-}
-section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-section[data-testid="stSidebar"] label,
-section[data-testid="stSidebar"] span {
-    color: #E6F1F5 !important;
-}
-section[data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(100deg, #173D5B, #176B70) !important;
-    color: #FFFFFF !important;
-    border: 1px solid #176B70 !important;
-}
-</style>
-""", unsafe_allow_html=True)
-
 
 # ==============================================================================
 # DATABASE RELASIONAL REAL-TIME (5 TABEL + WAL MODE)
@@ -482,6 +185,18 @@ def init_database():
 init_database()
 cfg = load_rules("rules_config.json")
 
+# Aturan berubah -> evaluasi ulang massal otomatis
+_conn = get_db_connection()
+siapkan_db(_conn)
+_conn.execute("CREATE TABLE IF NOT EXISTS meta (kunci TEXT PRIMARY KEY, nilai TEXT)")
+_sidik = hashlib.sha256(json.dumps(cfg, sort_keys=True).encode()).hexdigest()
+_lama = _conn.execute("SELECT nilai FROM meta WHERE kunci='cfg'").fetchone()
+if not _lama or _lama[0] != _sidik:
+    batch_reevaluate(_conn, cfg)
+    _conn.execute("INSERT OR REPLACE INTO meta VALUES ('cfg', ?)", (_sidik,))
+    _conn.commit()
+_conn.close()
+
 # Session State Login & Real-Time Sync
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
@@ -495,94 +210,19 @@ if "last_sync" not in st.session_state:
 # ==============================================================================
 # BANNER UTAMA DENGAN INDIKATOR REAL-TIME
 # ==============================================================================
-with st.container(key="hero_banner"):
-    st.markdown(
-        f'<div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: '
-        f'{datetime.now().strftime("%d %b %Y %H:%M:%S")} WIB</div>',
-        unsafe_allow_html=True
-    )
-    logo_col, title_col = st.columns([0.13, 0.87], vertical_alignment="center")
-    with logo_col:
-        if LOGO_BYTES:
-            st.image(LOGO_BYTES, width=82)
-        else:
-            st.warning("Logo tidak ditemukan. Pastikan logo_unived.png berada satu folder dengan app.py.")
-    with title_col:
-        st.markdown(
-            '<h1 class="hero-title">Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>',
-            unsafe_allow_html=True
-        )
-    st.markdown(
-        '<p class="hero-subtitle"><b>Universitas Lembah Dempo</b> • Metode '
-        '<i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>',
-        unsafe_allow_html=True
-    )
+st.markdown(f"""
+<div class="hero-header">
+    <div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: {datetime.now().strftime('%d %b %Y %H:%M:%S')} WIB</div>
+    <h1>🎓 Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
+    <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
+</div>
+""", unsafe_allow_html=True)
 
 # ==============================================================================
 # SIDEBAR: NAVIGASI & KONTROL REAL-TIME
 # ==============================================================================
-# ==============================================================================
-# TEMA SIDEBAR BIRU MUDA (DIPAKSA DI ATAS STYLE STREAMLIT)
-# ==============================================================================
-st.markdown("""
-<style>
-/* Background utama sidebar, termasuk wrapper internal Streamlit */
-html body [data-testid="stSidebar"],
-html body [data-testid="stSidebar"] > div,
-html body [data-testid="stSidebar"] [data-testid="stSidebarContent"],
-html body [data-testid="stSidebar"] [data-testid="stSidebarUserContent"],
-html body [data-testid="stSidebar"] .block-container {
-    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
-    background-color: #1D4968 !important;
-}
-
-/* Pastikan kontainer dalam sidebar tidak menimpa warna dasar */
-html body [data-testid="stSidebar"] [data-testid="stVerticalBlock"],
-html body [data-testid="stSidebar"] [data-testid="stElementContainer"],
-html body [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
-    background: transparent !important;
-}
-
-/* Teks dan judul sidebar */
-html body [data-testid="stSidebar"],
-html body [data-testid="stSidebar"] p,
-html body [data-testid="stSidebar"] span,
-html body [data-testid="stSidebar"] label,
-html body [data-testid="stSidebar"] h1,
-html body [data-testid="stSidebar"] h2,
-html body [data-testid="stSidebar"] h3,
-html body [data-testid="stSidebar"] strong {
-    color: #E6F1F5 !important;
-}
-
-/* Tombol */
-html body [data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(100deg, #173D5B, #176B70) !important;
-    color: #FFFFFF !important;
-    border: 1px solid #176B70 !important;
-    border-radius: 12px !important;
-}
-html body [data-testid="stSidebar"] .stButton button p,
-html body [data-testid="stSidebar"] .stButton button span {
-    color: #FFFFFF !important;
-}
-
-html body [data-testid="stSidebar"] hr {
-    border-color: #2A7180 !important;
-}
-html body [data-testid="stSidebar"] svg {
-    color: #7DD3C7 !important;
-    fill: currentColor;
-}
-</style>
-""", unsafe_allow_html=True)
-
-
 with st.sidebar:
-    if LOGO_BYTES:
-        st.image(LOGO_BYTES, width=112)
-    else:
-        st.warning("File logo_unived.png belum diunggah ke repository.")
+    st.image("https://cdn-icons-png.flaticon.com/512/3135/3135715.png", width=68)
     if st.session_state.logged_in:
         role_color = {"admin": "#DC2626", "operator": "#2563EB", "pendaftar": "#059669"}.get(st.session_state.user_role, "#475569")
         st.markdown(f"<span class='role-badge' style='background:{role_color}; color:white;'>AKSES: {st.session_state.user_role.upper()}</span>", unsafe_allow_html=True)
@@ -629,19 +269,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     df_final_pub = pd.read_sql_query("SELECT * FROM penetapan_final ORDER BY indeks_fuzzy DESC", conn)
     conn.close()
 
-    st.markdown("""
-    <div style="margin: 0.2rem 0 1.1rem 0;">
-        <div style="font-size:0.72rem; font-weight:800; letter-spacing:0.12em;
-                    color:#167078; text-transform:uppercase;">Dashboard Publik</div>
-        <div style="font-size:1.55rem; font-weight:800; color:#10243A;
-                    letter-spacing:-0.035em; margin-top:0.2rem;">
-            Informasi & Transparansi Seleksi KIP Kuliah
-        </div>
-        <div style="font-size:0.9rem; color:#647789; margin-top:0.25rem;">
-            Ringkasan data pendaftar, status verifikasi, dan hasil penetapan penerima.
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.subheader("📢 Portal Informasi & Transparansi Seleksi KIP Kuliah")
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
@@ -681,6 +309,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                 FROM calon_pendaftar p
                 LEFT JOIN hasil_evaluasi_fdss e ON p.no_pendaftaran = e.no_pendaftaran
             """, conn_viz)
+            df_viz_full = df_viz_full.dropna(subset=["skor_pakar", "indeks_fuzzy"])
             conn_viz.close()
 
             st.markdown("#### 📈 Analitik Visual & Penjelasan Akademik Mendalam Metode FDSS")
@@ -693,7 +322,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
 
             desil_counts = df_viz_full["desil_dtsen"].value_counts()
             top_desil = desil_counts.index[0] if not desil_counts.empty else "-"
-            gugur_desil_n = len(df_viz_full[df_viz_full["kategori_keputusan"] == "TIDAK MEMENUHI SYARAT"])
+            gugur_desil_n = len(df_viz_full[df_viz_full["kategori_keputusan"] == "GUGUR ADMINISTRATIF"])
 
             mean_fuzzy = round(df_viz_full["indeks_fuzzy"].mean(), 4)
             median_fuzzy = round(df_viz_full["indeks_fuzzy"].median(), 4)
@@ -781,20 +410,18 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
 
             with c_g6:
                 fig_mf = go.Figure()
-                fig_mf.add_trace(go.Scatter(x=[0, 0.25, 0.40, 0.45], y=[1, 1, 0, 0], mode="lines", name="Kurang Layak", fill="tozeroy"))
-                fig_mf.add_trace(go.Scatter(x=[0.35, 0.45, 0.55, 0.60], y=[0, 1, 1, 0], mode="lines", name="Dipertimbangkan", fill="tozeroy"))
-                fig_mf.add_trace(go.Scatter(x=[0.50, 0.60, 0.75, 0.80], y=[0, 1, 1, 0], mode="lines", name="Layak", fill="tozeroy"))
-                fig_mf.add_trace(go.Scatter(x=[0.70, 0.80, 1.0, 1.0], y=[0, 1, 1, 1], mode="lines", name="Sangat Layak", fill="tozeroy"))
+                for nm, kurva in [("Rendah", trap(U, 0, 0, .2, .45)), ("Sedang", trimf(U, .25, .5, .75)), ("Tinggi", trap(U, .55, .8, 1, 1))]:
+                    fig_mf.add_trace(go.Scatter(x=U, y=kurva, mode="lines", name=nm, fill="tozeroy"))
                 fig_mf.update_layout(
                     title="6. Kurva Derajat Keanggotaan Himpunan Fuzzy (Membership Function)",
-                    xaxis_title="Domain Indeks Kelayakan (μ)",
+                    xaxis_title="Skor dimensi ternormalisasi (C1-C4)",
                     yaxis_title="Derajat Keanggotaan [0, 1]",
                     legend=dict(orientation="h", y=-0.25)
                 )
                 st.plotly_chart(fig_mf, use_container_width=True)
                 with st.expander("📖 Penjelasan Detail Grafik 6 (Model Matematis Fuzzy)", expanded=True):
                     st.markdown("""
-                    * **Representasi Kurva Trapesium & Bahu:** Grafik ini memodelkan fungsi keanggotaan $\mu(x)$ yang mentransformasikan skor pakar (*crisp*) menjadi derajat keanggotaan linguistik pada rentang $[0, 1]$.
+                    * **Representasi Kurva Trapesium & Bahu:** Grafik ini memodelkan fungsi keanggotaan $\\mu(x)$ yang mentransformasikan skor tiap dimensi C1-C4 menjadi derajat keanggotaan linguistik pada rentang $[0, 1]$.
                     * **Zona Transisi (*Overlapping Region*):** Area perpotongan antar-kurva menangani ketidakpastian (*ambiguity*) pada batas nilai antar-kriteria sosial ekonomi, sehingga keputusan sistem lebih fleksibel dan adil dibandingkan sistem *cut-off* biner konvensional.
                     """)
 
@@ -809,7 +436,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                 st.plotly_chart(fig_stack, use_container_width=True)
                 with st.expander("📖 Penjelasan Detail Grafik 7 (Validasi Sensitivitas Ekonomi)", expanded=True):
                     st.markdown("""
-                    * **Korelasi Tingkat Pendapatan:** Pendaftar dengan kategori orang tua *Tidak Berpenghasilan* atau *< Rp 1.000.000/bulan* mendominasi proporsi kategori **Sangat Layak** dan **Layak**.
+                    * **Korelasi Tingkat Pendapatan:** Pendaftar dengan kategori orang tua *Tidak Berpenghasilan* atau *< Rp 1.000.000/bulan* mendominasi proporsi kategori **Sangat Layak** dan **Layak** (periksa pada grafik, karena faktor lain juga berpengaruh).
                     * **Konsistensi Keadilan:** Sebaliknya, kelompok dengan penghasilan di atas Rp 2.500.000/bulan cenderung tergeser ke kategori *Dipertimbangkan* atau *Kurang Layak* kecuali memiliki faktor pemberat ekstrem (jumlah tanggungan > 6 jiwa atau tercatat aktif pada Desil 1 DTSEN).
                     """)
 
@@ -823,7 +450,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                 st.plotly_chart(fig_scatter, use_container_width=True)
                 with st.expander("📖 Penjelasan Detail Grafik 8 (Verifikasi Linieritas & Veto Rule)", expanded=True):
                     st.markdown("""
-                    * **Hubungan Monotonik Positif:** Untuk seluruh kandidat yang lolos validasi Desil (Desil 1–4), kenaikan total *Skor Pakar* berbanding lurus secara linier terhadap peningkatan *Indeks Kelayakan Fuzzy*.
+                    * **Hubungan Positif, Tidak Linier:** Indeks berasal dari 81 aturan fuzzy dan defuzzifikasi Centroid, sehingga dua kandidat dengan Skor Pakar sama bisa berbeda indeks.
                     * **Deteksi Anomali Veto Rule:** Titik-titik yang berada pada sumbu dasar (`Indeks Fuzzy = 0.00`) meskipun memiliki *Skor Pakar* di atas 200 poin merupakan bukti bekerjanya **Aturan Veto Mutlak** terhadap pendaftar Desil 5–10.
                     """)
         else:
@@ -834,7 +461,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
         if st.button("🔍 Periksa Status Seleksi"):
             conn = get_db_connection()
             df_cek = pd.read_sql_query("""
-                SELECT p.no_pendaftaran, p.nama_siswa, p.prodi, p.status_verifikasi,
+                SELECT p.no_pendaftaran, p.nik, p.nama_siswa, p.prodi, p.status_verifikasi,
                        e.skor_pakar, e.indeks_fuzzy, e.kategori_keputusan,
                        f.status_penetapan, f.nomor_sk
                 FROM calon_pendaftar p
@@ -849,6 +476,8 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
             else:
                 r = df_cek.iloc[0]
                 st.success(f"Ditemukan: **{r['nama_siswa']}** ({r['prodi']})")
+                nik = str(r["nik"] or "")
+                st.caption("NIK: " + (nik[:4] + "*" * max(len(nik) - 8, 4) + nik[-4:] if len(nik) >= 8 else "****"))
                 c_s1, c_s2, c_s3 = st.columns(3)
                 c_s1.metric("Status Verifikasi Berkas", r["status_verifikasi"])
                 c_s2.metric("Indeks Kelayakan FDSS", f"{r['indeks_fuzzy']} ({r['kategori_keputusan']})")
@@ -980,6 +609,8 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
                 bangunan_s = st.selectbox("Sumber / Luas Bangunan", ["Sangat Sempit / Hunian Darurat (< 21 M2)", "Kecil / Standar MBR (21 - 36 M2)", "Sederhana Menengah (37-60 M2)", "Menengah Luas (61-100 M2)", "Besar (> 100 M2)"])
                 air_s = st.selectbox("Sumber Air", ["Mata Air", "Sungai / Danau / Waduk", "Air Hujan", "Sumur Gali Terlindung", "Sumur Gali Tidak Terlindung", "Sumur Bor / Pompa Listrik", "Air Isi Ulang (Depot)", "Air Kemasan Bermerek", "Leding / PDAM"])
                 mck_s = st.selectbox("MCK", ["Berbagi Pakai", "Kepemilikan Sendiri Diluar", "Kepemilikan Sendiri Didalam"])
+                jarak_lama = me.get("jarak_km")
+                jarak_s = st.number_input("Jarak Pusat Kota (KM)", 1, 60, int(jarak_lama) if pd.notna(jarak_lama) else 10)
 
             btn_simpan_mhs = st.form_submit_button("💾 Simpan Data & Hitung Kelayakan FDSS Secara Real-Time", use_container_width=True)
 
@@ -991,7 +622,8 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
                 "Kepemilikan Rumah": rumah_s, "Sumber Listrik": listrik_s,
                 "Luas Tanah": tanah_s, "Luas Bangunan": bangunan_s,
                 "Sumber Air": air_s, "MCK": mck_s,
-                "Prestasi Siswa": prestasi_s, "Jumlah Tanggungan": tanggungan_s
+                "Prestasi Siswa": prestasi_s, "Jumlah Tanggungan": tanggungan_s,
+                "Jarak Pusat Kota (KM)": jarak_s
             }
             res = evaluate_applicant(payload, cfg)
             now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -1002,12 +634,12 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
                     no_pendaftaran, nik, nama_siswa, asal_sekolah, prodi, aktif_dtsen, desil_dtsen,
                     no_kip, no_kks, pekerjaan_ayah, pekerjaan_ibu, penghasilan_ayah, penghasilan_ibu,
                     kepemilikan_rumah, sumber_listrik, luas_tanah, luas_bangunan, sumber_air, mck,
-                    prestasi_siswa, jumlah_tanggungan, status_verifikasi, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Menunggu Verifikasi', ?)
+                    prestasi_siswa, jumlah_tanggungan, status_verifikasi, updated_at, jarak_km
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Menunggu Verifikasi', ?, ?)
             """, (
                 no_pend, nik_s, nama_s, sekolah_s, prodi_s, dtsen_s, desil_s, kip_s, kks_s,
                 pk_ayah, pk_ibu, ph_ayah, ph_ibu, rumah_s, listrik_s, tanah_s, bangunan_s,
-                air_s, mck_s, prestasi_s, tanggungan_s, now_str
+                air_s, mck_s, prestasi_s, tanggungan_s, now_str, jarak_s
             ))
             conn.execute("""
                 INSERT OR REPLACE INTO hasil_evaluasi_fdss (
@@ -1039,10 +671,10 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
                         "axis": {"range": [0, 1]},
                         "bar": {"color": "#1E3E62"},
                         "steps": [
-                            {"range": [0, 0.40], "color": "#FEE2E2"},
-                            {"range": [0.40, 0.55], "color": "#FEF3C7"},
-                            {"range": [0.55, 0.75], "color": "#DBEAFE"},
-                            {"range": [0.75, 1.0], "color": "#D1FAE5"}
+                            {"range": [0, cfg["fuzzy_membership"]["dipertimbangkan_min"]], "color": "#FEE2E2"},
+                            {"range": [cfg["fuzzy_membership"]["dipertimbangkan_min"], cfg["fuzzy_membership"]["layak_min"]], "color": "#FEF3C7"},
+                            {"range": [cfg["fuzzy_membership"]["layak_min"], cfg["fuzzy_membership"]["sangat_layak_min"]], "color": "#DBEAFE"},
+                            {"range": [cfg["fuzzy_membership"]["sangat_layak_min"], 1.0], "color": "#D1FAE5"}
                         ]
                     }
                 ))
@@ -1071,11 +703,37 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
 # ==============================================================================
 elif selected_portal == "📋 Portal Operator Seleksi":
     st.subheader("📋 Portal Operator Verifikasi & Seleksi KIP Kuliah")
-    tab_op1, tab_op2, tab_op3 = st.tabs([
+    tab_op1, tab_op2, tab_op3, tab_op4 = st.tabs([
         "✅ Verifikasi Berkas & Nominasi Calon Penerima",
         "📂 Import Massal Data Pendaftar (Excel)",
-        "🏅 Daftar Calon Penerima Terverifikasi"
+        "🏅 Daftar Calon Penerima Terverifikasi",
+        "🧪 Simulasi What-If"
     ])
+
+    with tab_op4:
+        conn = get_db_connection()
+        df_w = pd.read_sql_query("""SELECT p.no_pendaftaran, p.nama_siswa, e.skor_pakar AS Skor_Pakar,
+            e.indeks_fuzzy AS Indeks_Fuzzy, e.flag_gugur AS Flag_Gugur FROM calon_pendaftar p
+            JOIN hasil_evaluasi_fdss e ON p.no_pendaftaran = e.no_pendaftaran""", conn)
+        conn.close()
+        fm = cfg["fuzzy_membership"]
+        w_sl = st.slider("Simulasi batas Sangat Layak", 0.0, 1.0, float(fm["sangat_layak_min"]), 0.01)
+        w_l = st.slider("Simulasi batas Layak", 0.0, 1.0, float(fm["layak_min"]), 0.01)
+        w_d = st.slider("Simulasi batas Dipertimbangkan", 0.0, 1.0, float(fm["dipertimbangkan_min"]), 0.01)
+        kuota_w = st.number_input("Kuota simulasi", 1, 500, 20)
+        if not w_d <= w_l <= w_sl:
+            st.error("Urutan batas harus: Dipertimbangkan ≤ Layak ≤ Sangat Layak.")
+        elif not df_w.empty:
+            sim = {"sangat_layak_min": w_sl, "layak_min": w_l, "dipertimbangkan_min": w_d}
+            df_w["Peringkat"] = peringkat_adil(df_w)
+            df_w["Kategori"] = [("GUGUR ADMINISTRATIF" if g else kategori(v, sim)) for g, v in zip(df_w["Flag_Gugur"], df_w["Indeks_Fuzzy"])]
+            lolos = df_w[df_w["Kategori"].isin(["SANGAT LAYAK", "LAYAK"])].sort_values("Peringkat")
+            m1, m2 = st.columns(2)
+            m1.metric("Lolos ambang (Layak ke atas)", len(lolos))
+            m2.metric("Masuk kuota", min(len(lolos), int(kuota_w)))
+            st.bar_chart(df_w["Kategori"].value_counts())
+            st.dataframe(lolos.head(int(kuota_w)), use_container_width=True, hide_index=True)
+            st.caption("Simulasi saja: database tidak diubah. Skor kembar di batas kuota perlu diputuskan panitia.")
 
     with tab_op1:
         conn = get_db_connection()
@@ -1125,7 +783,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
     with tab_op2:
         up_file = st.file_uploader("Unggah File Excel Pendaftar (.xlsx)", type=["xlsx"])
         if up_file and st.button("🚀 Proses & Simpan Massal ke Database"):
-            df_u = pd.read_excel(up_file)
+            df_u = bersihkan_data(pd.read_excel(up_file))
             now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             conn = get_db_connection()
             cur = conn.cursor()
@@ -1152,6 +810,9 @@ elif selected_portal == "📋 Portal Operator Seleksi":
                     str(r.get(col_b, "-")), str(r.get("Sumber Air", "-")), str(r.get("MCK", "-")),
                     str(r.get("Prestasi Siswa", "-")), str(r.get("Jumlah Tanggungan", "-")), now_str
                 ))
+                km = r.get("Jarak Pusat Kota (KM)")
+                cur.execute("UPDATE calon_pendaftar SET jarak_km=? WHERE no_pendaftaran=?",
+                            (float(km) if pd.notna(km) else None, no_p))
                 cur.execute("""
                     INSERT OR REPLACE INTO hasil_evaluasi_fdss (
                         no_pendaftaran, skor_pakar, indeks_fuzzy, kategori_keputusan,
@@ -1264,44 +925,37 @@ elif selected_portal == "🛡️ Portal Administrator":
             d2 = st.number_input("Bobot Desil 2", value=int(cfg["bobot_khusus"]["desil"]["2"]))
             d3 = st.number_input("Bobot Desil 3", value=int(cfg["bobot_khusus"]["desil"]["3"]))
             d4 = st.number_input("Bobot Desil 4", value=int(cfg["bobot_khusus"]["desil"]["4"]))
+            bp = {p: st.number_input(f"Bobot Prioritas {p}", min_value=0, value=int(v)) for p, v in cfg["bobot_prioritas_umum"].items()}
         with c_cfg2:
             f_sl = st.slider("Batas Minimum Sangat Layak", 0.50, 0.95, float(cfg["fuzzy_membership"]["sangat_layak_min"]))
             f_l = st.slider("Batas Minimum Layak", 0.30, 0.80, float(cfg["fuzzy_membership"]["layak_min"]))
             f_d = st.slider("Batas Minimum Dipertimbangkan", 0.10, 0.60, float(cfg["fuzzy_membership"]["dipertimbangkan_min"]))
 
         if st.button("🔄 Simpan Aturan & Hitung Ulang Seluruh Data (Tanpa Menghapus Data)", use_container_width=True):
-            cfg["bobot_khusus"]["aktif_dtsen"] = b_dtsen
-            cfg["bobot_khusus"]["no_kip"] = b_kip
-            cfg["bobot_khusus"]["no_kks"] = b_kks
-            cfg["bobot_khusus"]["desil"] = {"1": d1, "2": d2, "3": d3, "4": d4}
+            if not f_d <= f_l <= f_sl:
+                st.error("Urutan batas harus: Dipertimbangkan ≤ Layak ≤ Sangat Layak.")
+                st.stop()
+            os.makedirs("05_SISTEM_UPDATE_AMAN", exist_ok=True)
+            cap = datetime.now().strftime("%Y%m%d_%H%M%S")
+            with open(os.path.join("05_SISTEM_UPDATE_AMAN", f"rules_config_{cap}.json"), "w", encoding="utf-8") as f:
+                json.dump(cfg, f, indent=4)
+            conn = get_db_connection()
+            bak = sqlite3.connect(os.path.join("05_SISTEM_UPDATE_AMAN", f"db_{cap}.db"))
+            conn.backup(bak)
+            bak.close()
+            cfg["bobot_khusus"].update({"aktif_dtsen": b_dtsen, "no_kip": b_kip, "no_kks": b_kks,
+                                        "desil": {"1": d1, "2": d2, "3": d3, "4": d4}})
+            cfg["bobot_prioritas_umum"] = bp
             cfg["fuzzy_membership"] = {"sangat_layak_min": f_sl, "layak_min": f_l, "dipertimbangkan_min": f_d}
             cfg["last_updated"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             with open("rules_config.json", "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=4)
-
-            conn = get_db_connection()
-            df_re = pd.read_sql_query("SELECT * FROM calon_pendaftar", conn)
-            for _, r in df_re.iterrows():
-                mapped = {
-                    "Aktif DTSEN": r["aktif_dtsen"], "Desil DTSEN": r["desil_dtsen"],
-                    "No. KIP": r["no_kip"], "No. KKS": r["no_kks"],
-                    "Pekerjaan Ayah": r["pekerjaan_ayah"], "Pekerjaan Ibu": r["pekerjaan_ibu"],
-                    "Penghasilan Ayah": r["penghasilan_ayah"], "Penghasilan Ibu": r["penghasilan_ibu"],
-                    "Kepemilikan Rumah": r["kepemilikan_rumah"], "Sumber Listrik": r["sumber_listrik"],
-                    "Luas Tanah": r["luas_tanah"], "Luas Bangunan": r["luas_bangunan"],
-                    "Sumber Air": r["sumber_air"], "MCK": r["mck"],
-                    "Prestasi Siswa": r["prestasi_siswa"], "Jumlah Tanggungan": r["jumlah_tanggungan"]
-                }
-                res = evaluate_applicant(mapped, cfg)
-                conn.execute("""
-                    UPDATE hasil_evaluasi_fdss
-                    SET skor_pakar = ?, indeks_fuzzy = ?, kategori_keputusan = ?, flag_gugur = ?, keterangan = ?, rincian_json = ?, evaluated_at = ?
-                    WHERE no_pendaftaran = ?
-                """, (res["Skor_Pakar"], res["Indeks_Fuzzy"], res["Kategori_Keputusan"], 1 if res["Flag_Gugur"] else 0, res["Keterangan"], json.dumps(res["Detail_Poin"]), cfg["last_updated"], r["no_pendaftaran"]))
-            conn.commit()
+            n = batch_reevaluate(conn, cfg)
             conn.close()
-            st.success("Seluruh data pendaftar yang sudah masuk berhasil dievaluasi ulang secara real-time!")
+            st.success(f"{n} data dievaluasi ulang. Cadangan tersimpan di 05_SISTEM_UPDATE_AMAN.")
             st.rerun()
+
+        st.caption(f"Rentang skor dinamis (MIN, MAX): {rentang_skor(cfg)}")
 
     with tab_adm4:
         if os.path.exists(DB_FILE):
