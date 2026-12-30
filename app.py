@@ -1,4 +1,6 @@
 import os
+import base64
+from pathlib import Path
 import io
 import json
 import time
@@ -11,6 +13,17 @@ import plotly.graph_objects as go
 import streamlit as st
 from fdss_engine import (load_rules, evaluate_applicant, bersihkan_data, siapkan_db,
                          batch_reevaluate, kategori, rentang_skor, peringkat_adil, trap, trimf, U)
+
+# Logo UNILED: file harus berada satu folder dengan app.py
+APP_DIR = Path(__file__).resolve().parent
+LOGO_PATH = APP_DIR / "logo_unived.png"
+if not LOGO_PATH.is_file():
+    raise FileNotFoundError(
+        f"File logo tidak ditemukan: {LOGO_PATH}. Pastikan logo_unived.png diunggah satu folder dengan app.py."
+    )
+with LOGO_PATH.open("rb") as _logo_file:
+    LOGO_BASE64 = base64.b64encode(_logo_file.read()).decode("ascii")
+LOGO_DATA_URI = f"data:image/png;base64,{LOGO_BASE64}"
 
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA ANTARMUKA PROFESIONAL
@@ -36,7 +49,11 @@ st.markdown("""
         border-left: 6px solid #F59E0B;
         box-shadow: 0 12px 28px rgba(11, 25, 44, 0.18);
     }
-    .hero-header h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 0.4rem 0; color: #FFFFFF; }
+    .hero-title-row { display: flex; align-items: center; gap: 16px; margin: 0 0 0.45rem 0; }
+    .hero-brand-logo { width: 76px; height: 76px; object-fit: contain; flex: 0 0 76px; border-radius: 50%; background: rgba(255,255,255,0.96); padding: 5px; box-shadow: 0 3px 12px rgba(0,0,0,0.16); }
+    .hero-header h1 { font-size: 1.8rem; font-weight: 800; margin: 0; color: #FFFFFF; line-height: 1.2; }
+    .sidebar-brand-logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 14px auto; border-radius: 50%; background: #FFFFFF; padding: 5px; }
+    @media (max-width: 700px) { .hero-title-row { gap: 10px; } .hero-brand-logo { width: 56px; height: 56px; flex-basis: 56px; } .hero-header h1 { font-size: 1.25rem; } }
     .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
 
     .realtime-pill {
@@ -213,7 +230,10 @@ if "last_sync" not in st.session_state:
 st.markdown(f"""
 <div class="hero-header">
     <div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: {datetime.now().strftime('%d %b %Y %H:%M:%S')} WIB</div>
-    <h1>🎓 Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
+    <div class="hero-title-row">
+        <img class="hero-brand-logo" src="{LOGO_DATA_URI}" alt="Logo Universitas Lembah Dempo">
+        <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
+    </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
 </div>
 """, unsafe_allow_html=True)
@@ -222,7 +242,7 @@ st.markdown(f"""
 # SIDEBAR: NAVIGASI & KONTROL REAL-TIME
 # ==============================================================================
 with st.sidebar:
-    st.image("https://cdn-icons-png.flaticon.com/512/3135/3135715.png", width=68)
+    st.markdown(f'<img class="sidebar-brand-logo" src="{LOGO_DATA_URI}" alt="Logo Universitas Lembah Dempo">', unsafe_allow_html=True)
     if st.session_state.logged_in:
         role_color = {"admin": "#DC2626", "operator": "#2563EB", "pendaftar": "#059669"}.get(st.session_state.user_role, "#475569")
         st.markdown(f"<span class='role-badge' style='background:{role_color}; color:white;'>AKSES: {st.session_state.user_role.upper()}</span>", unsafe_allow_html=True)
