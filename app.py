@@ -70,16 +70,50 @@ st.markdown("""
         margin-bottom: 0.75rem;
     }
 
-    .kpi-card {
-        background: #FFFFFF;
-        padding: 1.2rem;
-        border-radius: 14px;
-        border: 1px solid #E2E8F0;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
-        text-align: center;
+    /* Portal publik: kartu statistik bersih dengan aksen teal senada REAL-TIME */
+    .portal-heading {
+        color: #15344F !important;
+        font-size: 1.55rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        margin: 0.25rem 0 1.25rem 0;
+        padding-bottom: 0.8rem;
+        border-bottom: 2px solid #D8E9E6;
     }
-    .kpi-card span { font-size: 0.8rem; font-weight: 600; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-card h2 { font-size: 1.85rem; font-weight: 800; margin: 0.25rem 0 0 0; color: #0F172A; }
+    .portal-heading .heading-icon { color: #167D80; }
+    .kpi-card {
+        min-height: 142px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        background: #FFFFFF;
+        padding: 1.35rem 1rem;
+        border-radius: 16px;
+        border: 1px solid #E3ECEB;
+        border-top: 4px solid #167D80;
+        box-shadow: 0 7px 20px rgba(21, 52, 79, 0.07);
+        text-align: center;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
+    }
+    .kpi-card span {
+        font-size: 0.76rem;
+        line-height: 1.5;
+        font-weight: 700;
+        color: #647887;
+        text-transform: uppercase;
+        letter-spacing: 0.055em;
+    }
+    .kpi-card h2 {
+        font-size: 2.15rem;
+        line-height: 1.2;
+        font-weight: 800;
+        margin: 0.55rem 0 0 0;
+        color: #15344F !important;
+    }
 
     .role-badge {
         display: inline-block;
@@ -333,19 +367,19 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     df_final_pub = pd.read_sql_query("SELECT * FROM penetapan_final ORDER BY indeks_fuzzy DESC", conn)
     conn.close()
 
-    st.subheader("📢 Portal Informasi & Transparansi Seleksi KIP Kuliah")
+    st.markdown("<div class='portal-heading'><span class='heading-icon'>📢</span> Portal Informasi &amp; Transparansi Seleksi KIP Kuliah</div>", unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
         st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
     with k2:
         terverif = len(df_pendaftar_pub[df_pendaftar_pub["status_verifikasi"] == "Terverifikasi"]) if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Berkas Terverifikasi</span><h2 style='color:#2563EB;'>{terverif}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
     with k3:
         ditetapkan = len(df_final_pub)
-        st.markdown(f"<div class='kpi-card'><span>Penerima Ditetapkan SK</span><h2 style='color:#059669;'>{ditetapkan}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
     with k4:
         prodi_count = df_pendaftar_pub["prodi"].nunique() if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Program Studi Terlibat</span><h2 style='color:#D97706;'>{prodi_count}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     tab_sk, tab_grafik, tab_cek = st.tabs([
