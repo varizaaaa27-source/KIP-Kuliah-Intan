@@ -398,7 +398,7 @@ st.markdown(f"""
         <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
-    <div class="author-credit">Dikembangkan oleh: Intan Variza <span>•</span> NPM: 2431012</div>
+    <div class="author-credit">Intan Variza <span>•</span> NPM: 2431012</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -506,36 +506,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                     "<div class='portal-heading'>Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo</div>",
                     unsafe_allow_html=True
                 )
-                st.caption("Gunakan pencarian atau filter program studi untuk menemukan data penerima.")
-                f1, f2 = st.columns([1.7, 1])
-                with f1:
-                    cari_sk = st.text_input(
-                        "Cari penerima",
-                        placeholder="Ketik nama, nomor pendaftaran, atau asal sekolah...",
-                        key="cari_pengumuman_sk"
-                    )
-                with f2:
-                    daftar_prodi = sorted([str(x) for x in df_tampil_sk["Program Studi"].dropna().unique()])
-                    prodi_sk = st.selectbox(
-                        "Filter program studi",
-                        ["Semua Program Studi"] + daftar_prodi,
-                        key="filter_prodi_pengumuman_sk"
-                    )
-
                 df_sk_filter = df_tampil_sk.copy()
-                if prodi_sk != "Semua Program Studi":
-                    df_sk_filter = df_sk_filter[df_sk_filter["Program Studi"].astype(str) == prodi_sk]
-                if cari_sk.strip():
-                    kolom_cari = ["Nomor SK", "No. Pendaftaran", "Nama Penerima", "Asal Sekolah", "Program Studi"]
-                    mask_cari = df_sk_filter[kolom_cari].fillna("").astype(str).apply(
-                        lambda kolom: kolom.str.contains(cari_sk.strip(), case=False, regex=False)
-                    ).any(axis=1)
-                    df_sk_filter = df_sk_filter[mask_cari]
-
-                st.markdown(
-                    f"<div class='sk-result-count'>Menampilkan <b>{len(df_sk_filter)}</b> dari <b>{len(df_tampil_sk)}</b> penerima resmi</div>",
-                    unsafe_allow_html=True
-                )
 
                 if df_sk_filter.empty:
                     st.warning("Data penerima tidak ditemukan. Coba kata kunci atau filter yang berbeda.")
@@ -587,7 +558,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                     use_container_width=False,
                     key="unduh_pengumuman_sk"
                 )
-                st.caption("Data pada tabel mengikuti hasil penetapan final yang tersimpan di database aplikasi.")
+                st.caption("Daftar ini menampilkan penerima berdasarkan hasil penetapan final yang tersimpan di database aplikasi.")
 
     with tab_grafik:
         if not df_pendaftar_pub.empty:
