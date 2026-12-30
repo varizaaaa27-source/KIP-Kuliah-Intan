@@ -55,20 +55,6 @@ st.markdown("""
     .sidebar-brand-logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 14px auto; border-radius: 50%; background: #FFFFFF; padding: 5px; }
     @media (max-width: 700px) { .hero-title-row { gap: 10px; } .hero-brand-logo { width: 56px; height: 56px; flex-basis: 56px; } .hero-header h1 { font-size: 1.25rem; } }
     .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
-    .author-credit {
-        display: inline-flex;
-        flex-direction: column;
-        gap: 2px;
-        margin-top: 1rem;
-        padding: 8px 14px;
-        border: 1px solid rgba(167,243,208,0.42);
-        border-radius: 12px;
-        background: rgba(7, 25, 43, 0.28);
-        color: #F8FAFC;
-        line-height: 1.35;
-    }
-    .author-credit strong { color: #FFFFFF; font-size: 0.86rem; letter-spacing: 0.02em; }
-    .author-credit small { color: #A7F3D0; font-size: 0.76rem; font-weight: 600; }
 
     .realtime-pill {
         display: inline-flex;
@@ -96,27 +82,24 @@ st.markdown("""
     }
     .portal-heading .heading-icon { color: #167D80; }
     .kpi-card {
-        min-height: 154px;
+        min-height: 142px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        padding: 1.25rem 1rem;
-        border-radius: 18px;
-        border: 1px solid rgba(21,52,79,0.07);
-        box-shadow: 0 8px 22px rgba(21, 52, 79, 0.08);
+        background: #FFFFFF;
+        padding: 1.35rem 1rem;
+        border-radius: 16px;
+        border: 1px solid #E3ECEB;
+        border-top: 4px solid #167D80;
+        box-shadow: 0 7px 20px rgba(21, 52, 79, 0.07);
         text-align: center;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .kpi-card.kpi-blue { background: linear-gradient(145deg, #EEF6FF, #FFFFFF); border-top: 5px solid #4B86B4; }
-    .kpi-card.kpi-mint { background: linear-gradient(145deg, #EAF7F1, #FFFFFF); border-top: 5px solid #279B7A; }
-    .kpi-card.kpi-gold { background: linear-gradient(145deg, #FFF7E7, #FFFFFF); border-top: 5px solid #D5A13B; }
-    .kpi-card.kpi-teal { background: linear-gradient(145deg, #E8F5F4, #FFFFFF); border-top: 5px solid #167D80; }
-    .kpi-icon { display: block; font-size: 1.45rem; margin-bottom: 0.45rem; }
     .kpi-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
     }
-    .kpi-card span.kpi-label {
+    .kpi-card span {
         font-size: 0.76rem;
         line-height: 1.5;
         font-weight: 700;
@@ -125,7 +108,7 @@ st.markdown("""
         letter-spacing: 0.055em;
     }
     .kpi-card h2 {
-        font-size: 2.35rem;
+        font-size: 2.15rem;
         line-height: 1.2;
         font-weight: 800;
         margin: 0.55rem 0 0 0;
@@ -184,6 +167,74 @@ st.markdown("""
         padding: 6px;
         box-shadow: 0 4px 16px rgba(0,0,0,0.22);
     }
+
+    /* Pengumuman hasil penetapan final SK */
+    .sk-announcement {
+        background: linear-gradient(120deg, #102B46 0%, #1E4960 68%, #167D80 100%);
+        border-left: 5px solid #F2B544;
+        border-radius: 15px;
+        padding: 1.25rem 1.5rem;
+        margin: 0.35rem 0 1.2rem 0;
+        box-shadow: 0 8px 22px rgba(16, 43, 70, 0.12);
+    }
+    .sk-announcement-kicker {
+        color: #A7F3D0;
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        margin-bottom: 0.35rem;
+    }
+    .sk-announcement-title {
+        color: #FFFFFF;
+        font-size: 1.25rem;
+        font-weight: 800;
+        line-height: 1.35;
+        margin-bottom: 0.35rem;
+    }
+    .sk-announcement-desc {
+        color: #E2E8F0;
+        font-size: 0.88rem;
+        line-height: 1.6;
+    }
+    .sk-section-title {
+        color: #15344F;
+        font-size: 1.08rem;
+        font-weight: 800;
+        margin: 1.1rem 0 0.45rem 0;
+        padding-left: 0.65rem;
+        border-left: 4px solid #167D80;
+    }
+    .sk-meta-box {
+        background: #F0F7F6;
+        border: 1px solid #D5E8E4;
+        border-radius: 10px;
+        padding: 0.7rem 0.9rem;
+        margin: 0.55rem 0 0.2rem 0;
+    }
+    .sk-meta-box span {
+        display: block;
+        color: #58717D;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.2rem;
+    }
+    .sk-meta-box strong {
+        color: #15344F;
+        font-size: 0.95rem;
+        overflow-wrap: anywhere;
+    }
+    .sk-result-count {
+        color: #536B78;
+        background: #F4F8F8;
+        border: 1px solid #E0EBE9;
+        border-radius: 9px;
+        padding: 0.55rem 0.75rem;
+        margin: 0.2rem 0 0.6rem 0;
+        font-size: 0.84rem;
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -330,7 +381,6 @@ st.markdown(f"""
         <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
-    <div class="author-credit"><strong>Intan Variza</strong><small>2431012</small></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -388,16 +438,16 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     st.markdown("<div class='portal-heading'><span class='heading-icon'>📢</span> Portal Informasi &amp; Transparansi Seleksi KIP Kuliah</div>", unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f"<div class='kpi-card kpi-blue'><span class='kpi-icon'>👥</span><span class='kpi-label'>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
     with k2:
         terverif = len(df_pendaftar_pub[df_pendaftar_pub["status_verifikasi"] == "Terverifikasi"]) if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card kpi-mint'><span class='kpi-icon'>✓</span><span class='kpi-label'>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
     with k3:
         ditetapkan = len(df_final_pub)
-        st.markdown(f"<div class='kpi-card kpi-gold'><span class='kpi-icon'>🏅</span><span class='kpi-label'>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
     with k4:
         prodi_count = df_pendaftar_pub["prodi"].nunique() if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card kpi-teal'><span class='kpi-icon'>🎓</span><span class='kpi-label'>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card'><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     tab_sk, tab_grafik, tab_cek = st.tabs([
@@ -407,13 +457,147 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     ])
 
     with tab_sk:
-        st.markdown("#### Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo")
+        # Panel pengumuman SK: fokus pada daftar penerima, pencarian, dan unduhan.
+        st.markdown("""
+        <div class="sk-announcement">
+            <div class="sk-announcement-kicker">PENGUMUMAN RESMI</div>
+            <div class="sk-announcement-title">🏆 Hasil Penetapan Final Penerima KIP Kuliah</div>
+            <div class="sk-announcement-desc">
+                Daftar penerima bantuan pendidikan yang telah ditetapkan melalui Surat Keputusan
+                Universitas Lembah Dempo.
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
+
         if df_final_pub.empty:
             st.info("Pengumuman penetapan final SK Rektor belum dipublikasikan oleh Administrator.")
+            st.caption("Daftar penerima akan ditampilkan setelah administrator menetapkan dan memublikasikan SK final.")
         else:
-            df_tampil_sk = df_final_pub[["nomor_sk", "no_pendaftaran", "nama_siswa", "asal_sekolah", "prodi", "indeks_fuzzy", "status_penetapan", "tanggal_penetapan"]].copy()
-            df_tampil_sk.insert(0, "No", range(1, len(df_tampil_sk) + 1))
-            st.dataframe(df_tampil_sk, use_container_width=True, hide_index=True)
+            kolom_wajib_sk = [
+                "nomor_sk", "no_pendaftaran", "nama_siswa", "asal_sekolah",
+                "prodi", "indeks_fuzzy", "status_penetapan", "tanggal_penetapan"
+            ]
+            kolom_tidak_ada = [kol for kol in kolom_wajib_sk if kol not in df_final_pub.columns]
+
+            if kolom_tidak_ada:
+                st.error("Data pengumuman belum lengkap. Kolom berikut tidak ditemukan: " + ", ".join(kolom_tidak_ada))
+            else:
+                df_tampil_sk = df_final_pub[kolom_wajib_sk].copy()
+                df_tampil_sk = df_tampil_sk.rename(columns={
+                    "nomor_sk": "Nomor SK",
+                    "no_pendaftaran": "No. Pendaftaran",
+                    "nama_siswa": "Nama Penerima",
+                    "asal_sekolah": "Asal Sekolah",
+                    "prodi": "Program Studi",
+                    "indeks_fuzzy": "Indeks Fuzzy",
+                    "status_penetapan": "Status Penetapan",
+                    "tanggal_penetapan": "Tanggal Penetapan"
+                })
+                df_tampil_sk.insert(0, "No", range(1, len(df_tampil_sk) + 1))
+
+                nomor_sk_unik = [str(x) for x in df_tampil_sk["Nomor SK"].dropna().unique() if str(x).strip()]
+                tanggal_unik = [str(x) for x in df_tampil_sk["Tanggal Penetapan"].dropna().unique() if str(x).strip()]
+
+                st.markdown("<div class='sk-section-title'>Ringkasan Penetapan</div>", unsafe_allow_html=True)
+                sk1, sk2, sk3 = st.columns(3)
+                sk1.metric("Penerima Ditetapkan", f"{len(df_tampil_sk)} orang")
+                sk2.metric("Nomor Surat Keputusan", nomor_sk_unik[0] if len(nomor_sk_unik) == 1 else f"{len(nomor_sk_unik)} nomor")
+                sk3.metric("Program Studi", f"{df_tampil_sk['Program Studi'].nunique()} prodi")
+
+                if len(nomor_sk_unik) == 1:
+                    st.markdown(
+                        f"<div class='sk-meta-box'><span>Nomor Surat Keputusan</span><strong>{nomor_sk_unik[0]}</strong></div>",
+                        unsafe_allow_html=True
+                    )
+                if len(tanggal_unik) == 1:
+                    st.caption(f"Tanggal penetapan: {tanggal_unik[0]}")
+
+                st.markdown(
+                    "<div class='portal-heading'>Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo</div>",
+                    unsafe_allow_html=True
+                )
+                st.caption("Gunakan pencarian atau filter program studi untuk menemukan data penerima.")
+                f1, f2 = st.columns([1.7, 1])
+                with f1:
+                    cari_sk = st.text_input(
+                        "Cari penerima",
+                        placeholder="Ketik nama, nomor pendaftaran, atau asal sekolah...",
+                        key="cari_pengumuman_sk"
+                    )
+                with f2:
+                    daftar_prodi = sorted([str(x) for x in df_tampil_sk["Program Studi"].dropna().unique()])
+                    prodi_sk = st.selectbox(
+                        "Filter program studi",
+                        ["Semua Program Studi"] + daftar_prodi,
+                        key="filter_prodi_pengumuman_sk"
+                    )
+
+                df_sk_filter = df_tampil_sk.copy()
+                if prodi_sk != "Semua Program Studi":
+                    df_sk_filter = df_sk_filter[df_sk_filter["Program Studi"].astype(str) == prodi_sk]
+                if cari_sk.strip():
+                    kolom_cari = ["Nomor SK", "No. Pendaftaran", "Nama Penerima", "Asal Sekolah", "Program Studi"]
+                    mask_cari = df_sk_filter[kolom_cari].fillna("").astype(str).apply(
+                        lambda kolom: kolom.str.contains(cari_sk.strip(), case=False, regex=False)
+                    ).any(axis=1)
+                    df_sk_filter = df_sk_filter[mask_cari]
+
+                st.markdown(
+                    f"<div class='sk-result-count'>Menampilkan <b>{len(df_sk_filter)}</b> dari <b>{len(df_tampil_sk)}</b> penerima resmi</div>",
+                    unsafe_allow_html=True
+                )
+
+                if df_sk_filter.empty:
+                    st.warning("Data penerima tidak ditemukan. Coba kata kunci atau filter yang berbeda.")
+                else:
+                    # Warna hanya diterapkan pada baris judul kolom; isi tabel tetap polos.
+                    df_sk_styled = df_sk_filter.style.set_table_styles([
+                        {
+                            "selector": "th.col_heading",
+                            "props": [
+                                ("background-color", "#153F50"),
+                                ("color", "#FFFFFF"),
+                                ("font-weight", "700"),
+                                ("border-bottom", "2px solid #10B981"),
+                            ],
+                        },
+                        {
+                            "selector": "th.blank",
+                            "props": [
+                                ("background-color", "#153F50"),
+                                ("color", "#FFFFFF"),
+                            ],
+                        },
+                    ], overwrite=False)
+
+                    st.dataframe(
+                        df_sk_styled,
+                        use_container_width=True,
+                        hide_index=True,
+                        height=min(560, 90 + 42 * len(df_sk_filter)),
+                        column_config={
+                            "No": st.column_config.NumberColumn("No", width="small", format="%d"),
+                            "Nomor SK": st.column_config.TextColumn("Nomor SK", width="medium"),
+                            "No. Pendaftaran": st.column_config.TextColumn("No. Pendaftaran", width="medium"),
+                            "Nama Penerima": st.column_config.TextColumn("Nama Penerima", width="large"),
+                            "Asal Sekolah": st.column_config.TextColumn("Asal Sekolah", width="large"),
+                            "Program Studi": st.column_config.TextColumn("Program Studi", width="medium"),
+                            "Indeks Fuzzy": st.column_config.NumberColumn("Indeks Fuzzy", format="%.4f", width="small"),
+                            "Status Penetapan": st.column_config.TextColumn("Status Penetapan", width="large"),
+                            "Tanggal Penetapan": st.column_config.TextColumn("Tanggal Penetapan", width="medium")
+                        }
+                    )
+
+                csv_sk = df_sk_filter.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    "⬇️ Unduh Daftar Penerima (CSV)",
+                    data=csv_sk,
+                    file_name="pengumuman_penerima_KIP_Kuliah_UNILED.csv",
+                    mime="text/csv",
+                    use_container_width=False,
+                    key="unduh_pengumuman_sk"
+                )
+                st.caption("Data pada tabel mengikuti hasil penetapan final yang tersimpan di database aplikasi.")
 
     with tab_grafik:
         if not df_pendaftar_pub.empty:
