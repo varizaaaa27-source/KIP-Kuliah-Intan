@@ -23,12 +23,11 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Logo resmi Universitas Lembah Dempo (file logo_unived.png harus berada
-# satu folder dengan app.py di repository GitHub).
-LOGO_PATH = Path(__file__).parent / "logo_unived.png"
-LOGO_DATA_URI = ""
-if LOGO_PATH.exists():
-    LOGO_DATA_URI = "data:image/png;base64," + base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
+# Logo resmi Universitas Lembah Dempo.
+# Simpan logo_unived.png satu folder dengan app.py di repository GitHub.
+APP_DIR = Path(__file__).resolve().parent
+LOGO_PATH = APP_DIR / "logo_unived.png"
+LOGO_BYTES = LOGO_PATH.read_bytes() if LOGO_PATH.is_file() else None
 # ==========================================
 # CUSTOM SIDEBAR - REALTIME DATABASE THEME
 # ==========================================
@@ -100,7 +99,40 @@ st.markdown("""
         --line: #E3EAF0;
     }
 
-    html, body, [class*="css"] {
+
+    /* Banner utama: logo ditampilkan dengan st.image agar tidak menjadi broken image */
+    .st-key-hero_banner {
+        background: linear-gradient(120deg, #10243A 0%, #1D4968 58%, #176B70 100%);
+        padding: 2rem 2.3rem;
+        border-radius: 22px;
+        color: #FFFFFF;
+        margin-bottom: 1.8rem;
+        border: 1px solid rgba(255,255,255,0.12);
+        border-left: 6px solid #E8A838;
+        box-shadow: 0 14px 34px rgba(16, 36, 58, 0.16);
+    }
+    .st-key-hero_banner [data-testid="stImage"] img {
+        object-fit: contain;
+        background: transparent;
+    }
+    .st-key-hero_banner .hero-title {
+        color: #FFFFFF !important;
+        font-size: clamp(1.35rem, 2.4vw, 2rem);
+        line-height: 1.3;
+        font-weight: 800;
+        margin: 0;
+        letter-spacing: -0.03em;
+    }
+    .st-key-hero_banner .hero-subtitle {
+        color: #DCEAF2 !important;
+        font-size: 0.94rem;
+        line-height: 1.7;
+        margin: 0.8rem 0 0 0;
+    }
+    @media (max-width: 640px) {
+        .st-key-hero_banner { padding: 1.2rem; border-radius: 16px; }
+    }
+\n    html, body, [class*="css"] {
         font-family: 'Plus Jakarta Sans', sans-serif;
     }
 
@@ -463,13 +495,28 @@ if "last_sync" not in st.session_state:
 # ==============================================================================
 # BANNER UTAMA DENGAN INDIKATOR REAL-TIME
 # ==============================================================================
-st.markdown(f"""
-<div class="hero-header">
-    <div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: {datetime.now().strftime('%d %b %Y %H:%M:%S')} WIB</div>
-    <h1><img class="unived-hero-logo" src="{LOGO_DATA_URI}" alt="Logo Universitas Lembah Dempo" /> Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
-    <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
-</div>
-""", unsafe_allow_html=True)
+with st.container(key="hero_banner"):
+    st.markdown(
+        f'<div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: '
+        f'{datetime.now().strftime("%d %b %Y %H:%M:%S")} WIB</div>',
+        unsafe_allow_html=True
+    )
+    logo_col, title_col = st.columns([0.13, 0.87], vertical_alignment="center")
+    with logo_col:
+        if LOGO_BYTES:
+            st.image(LOGO_BYTES, width=82)
+        else:
+            st.warning("Logo tidak ditemukan. Pastikan logo_unived.png berada satu folder dengan app.py.")
+    with title_col:
+        st.markdown(
+            '<h1 class="hero-title">Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>',
+            unsafe_allow_html=True
+        )
+    st.markdown(
+        '<p class="hero-subtitle"><b>Universitas Lembah Dempo</b> • Metode '
+        '<i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>',
+        unsafe_allow_html=True
+    )
 
 # ==============================================================================
 # SIDEBAR: NAVIGASI & KONTROL REAL-TIME
@@ -532,8 +579,8 @@ html body [data-testid="stSidebar"] svg {
 
 
 with st.sidebar:
-    if LOGO_PATH.exists():
-        st.image(str(LOGO_PATH), width=112)
+    if LOGO_BYTES:
+        st.image(LOGO_BYTES, width=112)
     else:
         st.warning("File logo_unived.png belum diunggah ke repository.")
     if st.session_state.logged_in:
