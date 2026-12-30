@@ -55,6 +55,20 @@ st.markdown("""
     .sidebar-brand-logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 14px auto; border-radius: 50%; background: #FFFFFF; padding: 5px; }
     @media (max-width: 700px) { .hero-title-row { gap: 10px; } .hero-brand-logo { width: 56px; height: 56px; flex-basis: 56px; } .hero-header h1 { font-size: 1.25rem; } }
     .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
+    .author-credit {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 2px;
+        margin-top: 1rem;
+        padding: 8px 14px;
+        border: 1px solid rgba(167,243,208,0.42);
+        border-radius: 12px;
+        background: rgba(7, 25, 43, 0.28);
+        color: #F8FAFC;
+        line-height: 1.35;
+    }
+    .author-credit strong { color: #FFFFFF; font-size: 0.86rem; letter-spacing: 0.02em; }
+    .author-credit small { color: #A7F3D0; font-size: 0.76rem; font-weight: 600; }
 
     .realtime-pill {
         display: inline-flex;
@@ -82,24 +96,27 @@ st.markdown("""
     }
     .portal-heading .heading-icon { color: #167D80; }
     .kpi-card {
-        min-height: 142px;
+        min-height: 154px;
         display: flex;
         flex-direction: column;
         justify-content: center;
-        background: #FFFFFF;
-        padding: 1.35rem 1rem;
-        border-radius: 16px;
-        border: 1px solid #E3ECEB;
-        border-top: 4px solid #167D80;
-        box-shadow: 0 7px 20px rgba(21, 52, 79, 0.07);
+        padding: 1.25rem 1rem;
+        border-radius: 18px;
+        border: 1px solid rgba(21,52,79,0.07);
+        box-shadow: 0 8px 22px rgba(21, 52, 79, 0.08);
         text-align: center;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+    .kpi-card.kpi-blue { background: linear-gradient(145deg, #EEF6FF, #FFFFFF); border-top: 5px solid #4B86B4; }
+    .kpi-card.kpi-mint { background: linear-gradient(145deg, #EAF7F1, #FFFFFF); border-top: 5px solid #279B7A; }
+    .kpi-card.kpi-gold { background: linear-gradient(145deg, #FFF7E7, #FFFFFF); border-top: 5px solid #D5A13B; }
+    .kpi-card.kpi-teal { background: linear-gradient(145deg, #E8F5F4, #FFFFFF); border-top: 5px solid #167D80; }
+    .kpi-icon { display: block; font-size: 1.45rem; margin-bottom: 0.45rem; }
     .kpi-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
     }
-    .kpi-card span {
+    .kpi-card span.kpi-label {
         font-size: 0.76rem;
         line-height: 1.5;
         font-weight: 700;
@@ -108,7 +125,7 @@ st.markdown("""
         letter-spacing: 0.055em;
     }
     .kpi-card h2 {
-        font-size: 2.15rem;
+        font-size: 2.35rem;
         line-height: 1.2;
         font-weight: 800;
         margin: 0.55rem 0 0 0;
@@ -313,6 +330,7 @@ st.markdown(f"""
         <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
+    <div class="author-credit"><strong>Intan Variza</strong><small>2431012</small></div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -370,16 +388,16 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     st.markdown("<div class='portal-heading'><span class='heading-icon'>📢</span> Portal Informasi &amp; Transparansi Seleksi KIP Kuliah</div>", unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-blue'><span class='kpi-icon'>👥</span><span class='kpi-label'>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
     with k2:
         terverif = len(df_pendaftar_pub[df_pendaftar_pub["status_verifikasi"] == "Terverifikasi"]) if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-mint'><span class='kpi-icon'>✓</span><span class='kpi-label'>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
     with k3:
         ditetapkan = len(df_final_pub)
-        st.markdown(f"<div class='kpi-card'><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-gold'><span class='kpi-icon'>🏅</span><span class='kpi-label'>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
     with k4:
         prodi_count = df_pendaftar_pub["prodi"].nunique() if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-teal'><span class='kpi-icon'>🎓</span><span class='kpi-label'>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     tab_sk, tab_grafik, tab_cek = st.tabs([
