@@ -6,12 +6,12 @@ import time
 import sqlite3
 import hashlib
 from datetime import datetime
+from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from fdss_engine import load_rules, evaluate_applicant
-from pathlib import Path
 
 # ==============================================================================
 # KONFIGURASI HALAMAN & GAYA ANTARMUKA PROFESIONAL
@@ -28,7 +28,7 @@ st.set_page_config(
 LOGO_PATH = Path(__file__).parent / "logo_unived.png"
 LOGO_DATA_URI = ""
 if LOGO_PATH.exists():
-    st.sidebar.image(str(LOGO_PATH), width=130)
+    LOGO_DATA_URI = "data:image/png;base64," + base64.b64encode(LOGO_PATH.read_bytes()).decode("ascii")
 # ==========================================
 # CUSTOM SIDEBAR - REALTIME DATABASE THEME
 # ==========================================
@@ -40,8 +40,8 @@ st.markdown("""
 section[data-testid="stSidebar"],
 section[data-testid="stSidebar"] > div,
 section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-    background: linear-gradient(180deg, #DCEEFF 0%, #C5E2FF 55%, #A8D2FF 100%) !important;
-    border-right: 2px solid #8BC5F5 !important;
+    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
+    border-right: 2px solid #176B70 !important;
 }
 
 /* Seluruh teks sidebar */
@@ -50,38 +50,38 @@ section[data-testid="stSidebar"] span,
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] .stMarkdown,
 section[data-testid="stSidebar"] [data-testid="stCaptionContainer"] {
-    color: #123B65 !important;
+    color: #E6F1F5 !important;
 }
 
 section[data-testid="stSidebar"] h1,
 section[data-testid="stSidebar"] h2,
 section[data-testid="stSidebar"] h3 {
-    color: #123B65 !important;
+    color: #E6F1F5 !important;
     font-weight: 700;
 }
 
 /* Tombol sidebar */
 section[data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(90deg, #168BEA, #36B5F5) !important;
+    background: linear-gradient(100deg, #173D5B, #176B70) !important;
     color: #FFFFFF !important;
-    border: 1px solid #168BEA !important;
+    border: 1px solid #176B70 !important;
     border-radius: 12px !important;
     font-weight: 600;
     transition: 0.3s;
 }
 
 section[data-testid="stSidebar"] .stButton button:hover {
-    background: #0875CF !important;
+    background: #14566A !important;
     color: #FFFFFF !important;
     transform: translateY(-2px);
 }
 
 section[data-testid="stSidebar"] hr {
-    border-color: #A6D2F5 !important;
+    border-color: #2A7180 !important;
 }
 
 section[data-testid="stSidebar"] svg {
-    color: #168BEA;
+    color: #7DD3C7;
 }
 
 </style>
@@ -220,12 +220,12 @@ st.markdown("""
     section[data-testid="stSidebar"],
     section[data-testid="stSidebar"] > div,
     section[data-testid="stSidebar"] [data-testid="stSidebarContent"] {
-        background: linear-gradient(180deg, #DCEEFF 0%, #C5E2FF 55%, #A8D2FF 100%) !important;
-        border-right: 2px solid #8BC5F5 !important;
+        background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
+        border-right: 2px solid #176B70 !important;
     }
 
     section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p {
-        color: #123B65 !important;
+        color: #E6F1F5 !important;
     }
 
     .role-badge {
@@ -310,18 +310,18 @@ section[data-testid="stSidebar"],
 section[data-testid="stSidebar"] > div,
 section[data-testid="stSidebar"] [data-testid="stSidebarContent"],
 section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"] {
-    background: linear-gradient(180deg, #DCEEFF 0%, #C5E2FF 55%, #A8D2FF 100%) !important;
+    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
 }
 section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
 section[data-testid="stSidebar"] [data-testid="stCaptionContainer"],
 section[data-testid="stSidebar"] label,
 section[data-testid="stSidebar"] span {
-    color: #123B65 !important;
+    color: #E6F1F5 !important;
 }
 section[data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(90deg, #168BEA, #36B5F5) !important;
+    background: linear-gradient(100deg, #173D5B, #176B70) !important;
     color: #FFFFFF !important;
-    border: 1px solid #168BEA !important;
+    border: 1px solid #176B70 !important;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -472,8 +472,8 @@ html body [data-testid="stSidebar"] > div,
 html body [data-testid="stSidebar"] [data-testid="stSidebarContent"],
 html body [data-testid="stSidebar"] [data-testid="stSidebarUserContent"],
 html body [data-testid="stSidebar"] .block-container {
-    background: linear-gradient(180deg, #DCEEFF 0%, #C5E2FF 55%, #A8D2FF 100%) !important;
-    background-color: #C5E2FF !important;
+    background: linear-gradient(145deg, #10243A 0%, #1D4968 58%, #176B70 100%) !important;
+    background-color: #1D4968 !important;
 }
 
 /* Pastikan kontainer dalam sidebar tidak menimpa warna dasar */
@@ -492,14 +492,14 @@ html body [data-testid="stSidebar"] h1,
 html body [data-testid="stSidebar"] h2,
 html body [data-testid="stSidebar"] h3,
 html body [data-testid="stSidebar"] strong {
-    color: #123B65 !important;
+    color: #E6F1F5 !important;
 }
 
 /* Tombol */
 html body [data-testid="stSidebar"] .stButton button {
-    background: linear-gradient(90deg, #168BEA, #36B5F5) !important;
+    background: linear-gradient(100deg, #173D5B, #176B70) !important;
     color: #FFFFFF !important;
-    border: 1px solid #168BEA !important;
+    border: 1px solid #176B70 !important;
     border-radius: 12px !important;
 }
 html body [data-testid="stSidebar"] .stButton button p,
@@ -508,10 +508,10 @@ html body [data-testid="stSidebar"] .stButton button span {
 }
 
 html body [data-testid="stSidebar"] hr {
-    border-color: #8BC5F5 !important;
+    border-color: #2A7180 !important;
 }
 html body [data-testid="stSidebar"] svg {
-    color: #168BEA !important;
+    color: #7DD3C7 !important;
     fill: currentColor;
 }
 </style>
