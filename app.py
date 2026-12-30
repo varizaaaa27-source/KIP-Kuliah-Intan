@@ -511,42 +511,71 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                 if df_sk_filter.empty:
                     st.warning("Data penerima tidak ditemukan. Coba kata kunci atau filter yang berbeda.")
                 else:
-                    # Warna hanya diterapkan pada baris judul kolom; isi tabel tetap polos.
-                    df_sk_styled = df_sk_filter.style.set_table_styles([
-                        {
-                            "selector": "th.col_heading",
-                            "props": [
-                                ("background-color", "#153F50"),
-                                ("color", "#FFFFFF"),
-                                ("font-weight", "700"),
-                                ("border-bottom", "2px solid #10B981"),
-                            ],
-                        },
-                        {
-                            "selector": "th.blank",
-                            "props": [
-                                ("background-color", "#153F50"),
-                                ("color", "#FFFFFF"),
-                            ],
-                        },
-                    ], overwrite=False)
-
-                    st.dataframe(
-                        df_sk_styled,
-                        use_container_width=True,
-                        hide_index=True,
-                        height=min(560, 90 + 42 * len(df_sk_filter)),
-                        column_config={
-                            "No": st.column_config.NumberColumn("No", width="small", format="%d"),
-                            "Nomor SK": st.column_config.TextColumn("Nomor SK", width="medium"),
-                            "No. Pendaftaran": st.column_config.TextColumn("No. Pendaftaran", width="medium"),
-                            "Nama Penerima": st.column_config.TextColumn("Nama Penerima", width="large"),
-                            "Asal Sekolah": st.column_config.TextColumn("Asal Sekolah", width="large"),
-                            "Program Studi": st.column_config.TextColumn("Program Studi", width="medium"),
-                            "Indeks Fuzzy": st.column_config.NumberColumn("Indeks Fuzzy", format="%.4f", width="small"),
-                            "Status Penetapan": st.column_config.TextColumn("Status Penetapan", width="large"),
-                            "Tanggal Penetapan": st.column_config.TextColumn("Tanggal Penetapan", width="medium")
+                    # Tabel publik dibuat lebih besar dan jelas; warna hanya pada kepala kolom.
+                    # HTML table dipakai agar ukuran huruf dan jarak antarbaris konsisten di Streamlit.
+                    table_html = df_sk_filter.to_html(
+                        index=False,
+                        escape=True,
+                        border=0,
+                        classes="kip-final-table"
+                    )
+                    st.markdown(
+                        """
+                        <style>
+                        .kip-table-wrap {
+                            width: 100%;
+                            overflow-x: auto;
+                            margin-top: 12px;
+                            margin-bottom: 14px;
+                            border: 1px solid #D8E1E8;
+                            border-radius: 12px;
+                            background: #FFFFFF;
+                            box-shadow: 0 5px 16px rgba(21, 63, 80, 0.07);
                         }
+                        .kip-final-table {
+                            width: 100%;
+                            min-width: 1120px;
+                            border-collapse: separate;
+                            border-spacing: 0;
+                            font-family: 'Plus Jakarta Sans', sans-serif;
+                            font-size: 15px;
+                            line-height: 1.5;
+                            color: #263746;
+                            background: #FFFFFF;
+                        }
+                        .kip-final-table thead th {
+                            background: #153F50;
+                            color: #FFFFFF;
+                            font-weight: 750;
+                            font-size: 14px;
+                            letter-spacing: 0.01em;
+                            text-align: left;
+                            padding: 17px 16px;
+                            border-bottom: 3px solid #10B981;
+                            white-space: nowrap;
+                        }
+                        .kip-final-table tbody td {
+                            background: #FFFFFF;
+                            color: #263746;
+                            padding: 16px;
+                            border-bottom: 1px solid #E7EDF1;
+                            vertical-align: middle;
+                            white-space: nowrap;
+                        }
+                        .kip-final-table tbody tr:last-child td {
+                            border-bottom: 0;
+                        }
+                        .kip-final-table tbody td:first-child,
+                        .kip-final-table thead th:first-child {
+                            text-align: center;
+                            width: 55px;
+                        }
+                        </style>
+                        <div class="kip-table-wrap">
+                        """ + table_html + """
+                        </div>
+                        """,
+                        unsafe_allow_html=True
                     )
 
                 csv_sk = df_sk_filter.to_csv(index=False).encode("utf-8-sig")
