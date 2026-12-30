@@ -55,6 +55,14 @@ st.markdown("""
     .sidebar-brand-logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 14px auto; border-radius: 50%; background: #FFFFFF; padding: 5px; }
     @media (max-width: 700px) { .hero-title-row { gap: 10px; } .hero-brand-logo { width: 56px; height: 56px; flex-basis: 56px; } .hero-header h1 { font-size: 1.25rem; } }
     .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
+    .author-credit {
+        display: inline-flex; align-items: center; gap: 8px;
+        margin-top: 0.85rem; padding: 6px 13px;
+        border: 1px solid rgba(255,255,255,0.24);
+        border-radius: 999px; background: rgba(255,255,255,0.10);
+        color: #FFFFFF; font-size: 0.82rem; font-weight: 700;
+        letter-spacing: 0.01em;
+    }
 
     .realtime-pill {
         display: inline-flex;
@@ -114,6 +122,15 @@ st.markdown("""
         margin: 0.55rem 0 0 0;
         color: #15344F !important;
     }
+    .kpi-icon { display: block; font-size: 1.35rem; line-height: 1; margin-bottom: 0.55rem; }
+    .kpi-blue { border-top-color: #4B83B8; }
+    .kpi-blue .kpi-icon { color: #4B83B8; }
+    .kpi-green { border-top-color: #4F9B78; }
+    .kpi-green .kpi-icon { color: #4F9B78; }
+    .kpi-gold { border-top-color: #C89A38; }
+    .kpi-gold .kpi-icon { color: #C89A38; }
+    .kpi-teal { border-top-color: #398A83; }
+    .kpi-teal .kpi-icon { color: #398A83; }
 
     .role-badge {
         display: inline-block;
@@ -381,6 +398,7 @@ st.markdown(f"""
         <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
+    <div class="author-credit">Dikembangkan oleh: Intan Variza <span>•</span> NPM: 2431012</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -438,16 +456,16 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     st.markdown("<div class='portal-heading'><span class='heading-icon'>📢</span> Portal Informasi &amp; Transparansi Seleksi KIP Kuliah</div>", unsafe_allow_html=True)
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f"<div class='kpi-card'><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-blue'><span class='kpi-icon'>👥</span><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
     with k2:
         terverif = len(df_pendaftar_pub[df_pendaftar_pub["status_verifikasi"] == "Terverifikasi"]) if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-green'><span class='kpi-icon'>✓</span><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
     with k3:
         ditetapkan = len(df_final_pub)
-        st.markdown(f"<div class='kpi-card'><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-gold'><span class='kpi-icon'>🏅</span><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
     with k4:
         prodi_count = df_pendaftar_pub["prodi"].nunique() if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card'><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-teal'><span class='kpi-icon'>🎓</span><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     tab_sk, tab_grafik, tab_cek = st.tabs([
@@ -457,21 +475,10 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     ])
 
     with tab_sk:
-        # Panel pengumuman SK: fokus pada daftar penerima, pencarian, dan unduhan.
-        st.markdown("""
-        <div class="sk-announcement">
-            <div class="sk-announcement-kicker">PENGUMUMAN RESMI</div>
-            <div class="sk-announcement-title">🏆 Hasil Penetapan Final Penerima KIP Kuliah</div>
-            <div class="sk-announcement-desc">
-                Daftar penerima bantuan pendidikan yang telah ditetapkan melalui Surat Keputusan
-                Universitas Lembah Dempo.
-            </div>
-        </div>
-        """, unsafe_allow_html=True)
-
+        # Bagian pengumuman dibuat langsung menuju daftar resmi penerima.
+        # Banner pengumuman, ringkasan penetapan, nomor SK, dan tanggal penetapan disembunyikan.
         if df_final_pub.empty:
-            st.info("Pengumuman penetapan final SK Rektor belum dipublikasikan oleh Administrator.")
-            st.caption("Daftar penerima akan ditampilkan setelah administrator menetapkan dan memublikasikan SK final.")
+            st.info("Daftar penerima belum tersedia karena belum ada penetapan final yang dipublikasikan.")
         else:
             kolom_wajib_sk = [
                 "nomor_sk", "no_pendaftaran", "nama_siswa", "asal_sekolah",
@@ -494,23 +501,6 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                     "tanggal_penetapan": "Tanggal Penetapan"
                 })
                 df_tampil_sk.insert(0, "No", range(1, len(df_tampil_sk) + 1))
-
-                nomor_sk_unik = [str(x) for x in df_tampil_sk["Nomor SK"].dropna().unique() if str(x).strip()]
-                tanggal_unik = [str(x) for x in df_tampil_sk["Tanggal Penetapan"].dropna().unique() if str(x).strip()]
-
-                st.markdown("<div class='sk-section-title'>Ringkasan Penetapan</div>", unsafe_allow_html=True)
-                sk1, sk2, sk3 = st.columns(3)
-                sk1.metric("Penerima Ditetapkan", f"{len(df_tampil_sk)} orang")
-                sk2.metric("Nomor Surat Keputusan", nomor_sk_unik[0] if len(nomor_sk_unik) == 1 else f"{len(nomor_sk_unik)} nomor")
-                sk3.metric("Program Studi", f"{df_tampil_sk['Program Studi'].nunique()} prodi")
-
-                if len(nomor_sk_unik) == 1:
-                    st.markdown(
-                        f"<div class='sk-meta-box'><span>Nomor Surat Keputusan</span><strong>{nomor_sk_unik[0]}</strong></div>",
-                        unsafe_allow_html=True
-                    )
-                if len(tanggal_unik) == 1:
-                    st.caption(f"Tanggal penetapan: {tanggal_unik[0]}")
 
                 st.markdown(
                     "<div class='portal-heading'>Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo</div>",
