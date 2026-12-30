@@ -89,6 +89,50 @@ st.markdown("""
         font-weight: 700;
         text-transform: uppercase;
     }
+
+    /* SIDEBAR: samakan warna dengan banner REAL-TIME */
+    [data-testid="stSidebar"] > div:first-child {
+        background: linear-gradient(135deg, #0B192C 0%, #1E3E62 60%, #2C5364 100%) !important;
+        border-right: 3px solid #10B981;
+    }
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
+    [data-testid="stSidebar"] [data-testid="stWidgetLabel"],
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] .stRadio,
+    [data-testid="stSidebar"] .stRadio p,
+    [data-testid="stSidebar"] .stToggle label,
+    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stSidebar"] hr {
+        border-color: rgba(255,255,255,0.24) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stButton"] button {
+        color: #FFFFFF !important;
+        border: 1px solid rgba(255,255,255,0.35) !important;
+        background: rgba(255,255,255,0.12) !important;
+    }
+    [data-testid="stSidebar"] [data-testid="stButton"] button:hover {
+        background: rgba(255,255,255,0.22) !important;
+        border-color: #A7F3D0 !important;
+    }
+    .sidebar-brand-logo {
+        display: block;
+        width: 112px;
+        height: 112px;
+        object-fit: contain;
+        margin: 0 auto 14px auto;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.98);
+        padding: 6px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.22);
+    }
 </style>
 """, unsafe_allow_html=True)
 
