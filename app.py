@@ -146,7 +146,7 @@ st.markdown("""
         margin-bottom: 0.18rem;
     }
     .kpi-card h2 {
-        font-size: 3.35rem;
+        font-size: 4.1rem;
         line-height: 1.08;
         font-weight: 800;
         margin: 0.12rem 0 0 0;
