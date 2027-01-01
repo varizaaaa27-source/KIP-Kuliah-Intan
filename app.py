@@ -91,7 +91,7 @@ st.markdown("""
     }
     .portal-heading .heading-icon { color: #167D80; }
     .kpi-card {
-        min-height: 142px;
+        min-height: 158px;
         display: flex;
         flex-direction: column;
         justify-content: center;
@@ -109,21 +109,21 @@ st.markdown("""
         box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
     }
     .kpi-card span {
-        font-size: 0.76rem;
+        font-size: 0.88rem;
         line-height: 1.5;
-        font-weight: 700;
+        font-weight: 750;
         color: #647887;
         text-transform: uppercase;
         letter-spacing: 0.055em;
     }
     .kpi-card h2 {
-        font-size: 2.15rem;
+        font-size: 2.55rem;
         line-height: 1.2;
         font-weight: 800;
         margin: 0.55rem 0 0 0;
         color: #15344F !important;
     }
-    .kpi-icon { display: block; font-size: 1.35rem; line-height: 1; margin-bottom: 0.55rem; }
+    .kpi-icon { display: block; font-size: 1.65rem; line-height: 1; margin-bottom: 0.65rem; }
     .kpi-blue { border-top-color: #4B83B8; }
     .kpi-blue .kpi-icon { color: #4B83B8; }
     .kpi-green { border-top-color: #4F9B78; }
@@ -255,58 +255,6 @@ st.markdown("""
 
 </style>
 """, unsafe_allow_html=True)
-
-# Tabel konsisten untuk seluruh portal operator dan administrator.
-# Header teal gelap, teks putih, garis pemisah halus, dan ukuran sedang.
-def render_kip_table(dataframe, *, table_key="kip-table"):
-    if dataframe is None:
-        return
-    df_view = dataframe.copy()
-    if df_view.empty:
-        st.info("Belum ada data untuk ditampilkan.")
-        return
-
-    html_table = df_view.to_html(
-        index=False,
-        escape=True,
-        border=0,
-        classes="kip-admin-table",
-        table_id=table_key
-    )
-    markup = textwrap.dedent("""\
-        <style>
-        .kip-admin-table-wrap {
-            width: 100%; max-width: 100%; overflow-x: auto; overflow-y: auto;
-            max-height: 480px; margin: 10px 0 16px 0;
-            border: 1px solid #D8E1E8; border-radius: 11px;
-            background: #FFFFFF; box-shadow: 0 4px 14px rgba(21, 63, 80, 0.06);
-        }
-        .kip-admin-table {
-            width: 100%; min-width: 760px; border-collapse: separate;
-            border-spacing: 0; table-layout: auto;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            font-size: 13px; line-height: 1.45; color: #263746; background: #FFFFFF;
-        }
-        .kip-admin-table thead th {
-            position: sticky; top: 0; z-index: 2;
-            background: #153F50; color: #FFFFFF; font-weight: 750;
-            font-size: 12.5px; text-align: left; padding: 12px 13px;
-            border-right: 1px solid rgba(255,255,255,0.16);
-            border-bottom: 3px solid #10B981; white-space: nowrap;
-        }
-        .kip-admin-table tbody td {
-            background: #FFFFFF; color: #263746; padding: 11px 13px;
-            border-right: 1px solid #EDF1F4; border-bottom: 1px solid #E7EDF1;
-            vertical-align: middle; white-space: nowrap;
-        }
-        .kip-admin-table tbody tr:nth-child(even) td { background: #F8FAFB; }
-        .kip-admin-table tbody tr:hover td { background: #EEF7F6; }
-        .kip-admin-table th:last-child, .kip-admin-table td:last-child { border-right: 0; }
-        .kip-admin-table tbody tr:last-child td { border-bottom: 0; }
-        </style>
-        <div class="kip-admin-table-wrap">
-    """) + html_table + "</div>"
-    st.markdown(markup, unsafe_allow_html=True)
 
 # ==============================================================================
 # DATABASE RELASIONAL REAL-TIME (5 TABEL + WAL MODE)
@@ -472,7 +420,18 @@ with st.sidebar:
             st.session_state.no_pendaftaran = None
             st.rerun()
     else:
-        st.markdown("<span class='role-badge' style='background:#475569; color:white;'>AKSES: PUBLIKASI UMUM</span>", unsafe_allow_html=True)
+        st.markdown(
+            "<div style='color:#FFFFFF; font-size:0.92rem; font-weight:750; margin:0.2rem 0 0.55rem 0;'>Universitas Lembah Dempo</div>",
+            unsafe_allow_html=True
+        )
+        st.markdown(
+            "<span class='role-badge' style='background:#DC2626; color:#FFFFFF;'>AKSES: PUBLIKASI UMUM</span>",
+            unsafe_allow_html=True
+        )
+        st.markdown(
+            "<div style='color:#FFFFFF; font-size:0.9rem; font-weight:700; margin-top:0.55rem;'>Intan Variza</div>",
+            unsafe_allow_html=True
+        )
         st.caption("Silakan login untuk mengakses portal Calon Pendaftar, Operator, atau Admin.")
 
     st.divider()
@@ -598,12 +557,12 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                         }
                         .kip-final-table {
                             width: 100%;
-                            min-width: 1120px;
+                            min-width: 980px;
                             border-collapse: separate;
                             border-spacing: 0;
                             font-family: 'Plus Jakarta Sans', sans-serif;
-                            font-size: 15px;
-                            line-height: 1.5;
+                            font-size: 14px;
+                            line-height: 1.45;
                             color: #263746;
                             background: #FFFFFF;
                         }
@@ -611,17 +570,17 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                             background: #153F50;
                             color: #FFFFFF;
                             font-weight: 750;
-                            font-size: 14px;
+                            font-size: 13px;
                             letter-spacing: 0.01em;
                             text-align: left;
-                            padding: 17px 16px;
+                            padding: 13px 14px;
                             border-bottom: 3px solid #10B981;
                             white-space: nowrap;
                         }
                         .kip-final-table tbody td {
                             background: #FFFFFF;
                             color: #263746;
-                            padding: 16px;
+                            padding: 12px 14px;
                             border-bottom: 1px solid #E7EDF1;
                             vertical-align: middle;
                             white-space: nowrap;
@@ -663,7 +622,10 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
             df_viz_full = df_viz_full.dropna(subset=["skor_pakar", "indeks_fuzzy"])
             conn_viz.close()
 
-            st.markdown("#### 📈 Analitik Visual & Penjelasan Akademik Mendalam Metode FDSS")
+            st.markdown(
+                "<div class='portal-heading'>Analitik Visual &amp; Penjelasan Akademik Mendalam Metode FDSS</div>",
+                unsafe_allow_html=True
+            )
             st.info("Setiap grafik dilengkapi **Interpretasi Statistik & Akademik Otomatis** yang diperbarui secara real-time mengikuti data terbaru yang masuk ke database.")
 
             total_n = len(df_viz_full)
@@ -1083,7 +1045,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
             m1.metric("Lolos ambang (Layak ke atas)", len(lolos))
             m2.metric("Masuk kuota", min(len(lolos), int(kuota_w)))
             st.bar_chart(df_w["Kategori"].value_counts())
-            render_kip_table(lolos.head(int(kuota_w)), table_key="kip-simulasi-table")
+            st.dataframe(lolos.head(int(kuota_w)), use_container_width=True, hide_index=True)
             st.caption("Simulasi saja: database tidak diubah. Skor kembar di batas kuota perlu diputuskan panitia.")
 
     with tab_op1:
@@ -1097,7 +1059,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
         """, conn)
         conn.close()
 
-        render_kip_table(df_all_op, table_key="kip-verifikasi-table")
+        st.dataframe(df_all_op, use_container_width=True, hide_index=True)
 
         if not df_all_op.empty:
             st.markdown("#### Form Verifikasi & Nominasi Kandidat")
@@ -1182,7 +1144,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
         conn = get_db_connection()
         df_nom = pd.read_sql_query("SELECT * FROM calon_penerima ORDER BY indeks_fuzzy DESC", conn)
         conn.close()
-        render_kip_table(df_nom, table_key="kip-nominasi-table")
+        st.dataframe(df_nom, use_container_width=True, hide_index=True)
 
         if not df_nom.empty:
             fig_rank = px.bar(
@@ -1247,7 +1209,7 @@ elif selected_portal == "🛡️ Portal Administrator":
         conn = get_db_connection()
         df_users = pd.read_sql_query("SELECT user_id, username, nama_lengkap, role, no_pendaftaran, created_at FROM users", conn)
         conn.close()
-        render_kip_table(df_users, table_key="kip-users-table")
+        st.dataframe(df_users, use_container_width=True, hide_index=True)
 
         with st.form("tambah_staf_form"):
             st.markdown("**Tambah Akun Operator / Admin Baru**")
