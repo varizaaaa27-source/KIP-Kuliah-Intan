@@ -117,13 +117,13 @@ st.markdown("""
         letter-spacing: 0.055em;
     }
     .kpi-card h2 {
-        font-size: 2.55rem;
+        font-size: 3.05rem;
         line-height: 1.2;
         font-weight: 800;
         margin: 0.55rem 0 0 0;
         color: #15344F !important;
     }
-    .kpi-icon { display: block; font-size: 1.65rem; line-height: 1; margin-bottom: 0.65rem; }
+    .kpi-icon { display: block; font-size: 2.05rem; line-height: 1; margin-bottom: 0.65rem; }
     .kpi-blue { border-top-color: #4B83B8; }
     .kpi-blue .kpi-icon { color: #4B83B8; }
     .kpi-green { border-top-color: #4F9B78; }
@@ -399,7 +399,6 @@ st.markdown(f"""
         <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
-    <div class="author-credit">Intan Variza <span>•</span> NPM: 2431012</div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -421,7 +420,7 @@ with st.sidebar:
             st.rerun()
     else:
         st.markdown(
-            "<div style='color:#FFFFFF; font-size:0.92rem; font-weight:750; margin:0.2rem 0 0.55rem 0;'>Universitas Lembah Dempo</div>",
+            "<div style='color:#FFFFFF; font-size:0.92rem; font-weight:750; text-align:center; text-transform:uppercase; margin:0.2rem 0 0.55rem 0;'>UNIVERSITAS LEMBAH DEMPO</div>",
             unsafe_allow_html=True
         )
         st.markdown(
