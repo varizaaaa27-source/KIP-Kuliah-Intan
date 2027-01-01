@@ -2,6 +2,7 @@ import os
 import base64
 from pathlib import Path
 import io
+import textwrap
 import json
 import time
 import sqlite3
@@ -531,8 +532,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                         border=0,
                         classes="kip-final-table"
                     )
-                    st.markdown(
-                        """
+                    table_markup = textwrap.dedent("""\
                         <style>
                         .kip-table-wrap {
                             width: 100%;
@@ -584,11 +584,8 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
                         }
                         </style>
                         <div class="kip-table-wrap">
-                        """ + table_html + """
-                        </div>
-                        """,
-                        unsafe_allow_html=True
-                    )
+                    """) + table_html + "\n</div>"
+                    st.markdown(table_markup, unsafe_allow_html=True)
 
                 csv_sk = df_sk_filter.to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
