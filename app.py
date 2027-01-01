@@ -96,34 +96,46 @@ st.markdown("""
         flex-direction: column;
         justify-content: center;
         background: #FFFFFF;
-        padding: 1.35rem 1rem;
+        padding: 1.15rem 1rem;
         border-radius: 16px;
         border: 1px solid #E3ECEB;
         border-top: 4px solid #167D80;
         box-shadow: 0 7px 20px rgba(21, 52, 79, 0.07);
         text-align: center;
         transition: transform 0.2s ease, box-shadow 0.2s ease;
+        gap: 0.12rem;
     }
     .kpi-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
     }
-    .kpi-card span {
-        font-size: 0.88rem;
-        line-height: 1.5;
+    .kpi-card span:not(.kpi-icon) {
+        font-size: 0.84rem;
+        line-height: 1.35;
         font-weight: 750;
         color: #647887;
         text-transform: uppercase;
         letter-spacing: 0.055em;
     }
+    .kpi-card span.kpi-icon {
+        display: block;
+        font-size: 2.55rem;
+        line-height: 1;
+        margin-bottom: 0.18rem;
+    }
     .kpi-card h2 {
-        font-size: 3.05rem;
-        line-height: 1.2;
+        font-size: 3.35rem;
+        line-height: 1.08;
         font-weight: 800;
-        margin: 0.55rem 0 0 0;
+        margin: 0.12rem 0 0 0;
         color: #15344F !important;
     }
-    .kpi-icon { display: block; font-size: 2.05rem; line-height: 1; margin-bottom: 0.65rem; }
+    /* Dua kartu pertama dibuat sedikit lebih ringkas; dua kartu terakhir tetap pada ukuran semula. */
+    .kpi-card.kpi-blue,
+    .kpi-card.kpi-green {
+        min-height: 140px;
+        padding: 0.8rem 0.85rem;
+    }
     .kpi-blue { border-top-color: #4B83B8; }
     .kpi-blue .kpi-icon { color: #4B83B8; }
     .kpi-green { border-top-color: #4F9B78; }
@@ -396,7 +408,7 @@ st.markdown(f"""
     <div class="realtime-pill">🟢 REAL-TIME DATABASE SYNC • Terakhir Sinkron: {datetime.now().strftime('%d %b %Y %H:%M:%S')} WIB</div>
     <div class="hero-title-row">
         <img class="hero-brand-logo" src="{LOGO_DATA_URI}" alt="Logo Universitas Lembah Dempo">
-        <h1>Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
+        <h1>🎓 Sistem Pendukung Keputusan Seleksi KIP Kuliah</h1>
     </div>
     <p><b>Universitas Lembah Dempo</b> • Metode <i>Fuzzy Decision Support System (FDSS)</i> & Sistem Pakar Terstruktur</p>
 </div>
@@ -622,7 +634,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
             conn_viz.close()
 
             st.markdown(
-                "<div class='portal-heading'>Analitik Visual &amp; Penjelasan Akademik Mendalam Metode FDSS</div>",
+                "<div class='portal-heading'>📈 Analitik Visual &amp; Penjelasan Akademik Mendalam Metode FDSS</div>",
                 unsafe_allow_html=True
             )
             st.info("Setiap grafik dilengkapi **Interpretasi Statistik & Akademik Otomatis** yang diperbarui secara real-time mengikuti data terbaru yang masuk ke database.")
