@@ -41,9 +41,26 @@ st.markdown("""
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     html, body, [class*="css"] { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-    /* Latar belakang area utama: soft blue lembut; komponen lain tetap seperti semula. */
-    [data-testid="stAppViewContainer"] .main {
-        background: linear-gradient(135deg, #F8FAFC 0%, #EEF5FA 52%, #F7FAFC 100%);
+    /* Latar belakang area utama: soft blue lembut yang diterapkan ke wrapper Streamlit.
+       Selector dibuat lebih spesifik agar tidak tertutup background default Streamlit. */
+    html, body, .stApp,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stAppViewContainer"] > .main,
+    [data-testid="stMain"],
+    section.main {
+        background-color: #EEF5FA !important;
+        background-image:
+            radial-gradient(ellipse at 8% 8%, rgba(190, 218, 239, 0.42) 0%, rgba(190, 218, 239, 0) 36%),
+            radial-gradient(ellipse at 92% 88%, rgba(201, 226, 235, 0.38) 0%, rgba(201, 226, 235, 0) 34%),
+            linear-gradient(135deg, #F5F9FC 0%, #EAF3F9 48%, #F6FAFC 100%) !important;
+        background-attachment: fixed !important;
+    }
+
+    /* Pastikan area pembungkus konten transparan agar gradasi terlihat,
+       tanpa mengubah warna kartu, tabel, header, atau sidebar. */
+    [data-testid="stMainBlockContainer"],
+    [data-testid="stMain"] > div {
+        background: transparent !important;
     }
 
     .hero-header {
