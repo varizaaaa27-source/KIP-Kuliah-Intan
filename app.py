@@ -492,6 +492,72 @@ with st.sidebar:
 # ==============================================================================
 # PORTAL 1: PUBLIKASI UMUM & ANALITIK VISUAL MENDALAM
 # ==============================================================================
+def render_kip_portal_table(dataframe):
+    """Render portal tables with the same visual style as the public SK table."""
+    if dataframe is None or dataframe.empty:
+        st.info("Belum ada data untuk ditampilkan.")
+        return
+
+    table_html = dataframe.to_html(
+        index=False,
+        escape=True,
+        border=0,
+        classes="kip-portal-data-table"
+    )
+    table_markup = textwrap.dedent("""\
+        <style>
+        .kip-portal-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 12px;
+            margin-bottom: 14px;
+            border: 1px solid #D8E1E8;
+            border-radius: 12px;
+            background: #FFFFFF;
+            box-shadow: 0 5px 16px rgba(21, 63, 80, 0.07);
+        }
+        .kip-portal-data-table {
+            width: 100%;
+            min-width: 980px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            line-height: 1.45;
+            color: #263746;
+            background: #FFFFFF;
+        }
+        .kip-portal-data-table thead th {
+            background: #153F50;
+            color: #FFFFFF;
+            font-weight: 750;
+            font-size: 13px;
+            letter-spacing: 0.01em;
+            text-align: left;
+            padding: 13px 14px;
+            border-bottom: 3px solid #10B981;
+            white-space: nowrap;
+        }
+        .kip-portal-data-table tbody td {
+            background: #FFFFFF;
+            color: #263746;
+            padding: 12px 14px;
+            border-bottom: 1px solid #E7EDF1;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .kip-portal-data-table tbody tr:last-child td {
+            border-bottom: 0;
+        }
+        .kip-portal-table-wrap table {
+            margin: 0;
+        }
+        </style>
+        <div class="kip-portal-table-wrap">
+    """) + table_html + "\n</div>"
+    st.markdown(table_markup, unsafe_allow_html=True)
+
+
 if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     conn = get_db_connection()
     df_pendaftar_pub = pd.read_sql_query("SELECT * FROM calon_pendaftar", conn)
@@ -1048,7 +1114,10 @@ elif selected_portal == "🎓 Portal Calon Pendaftar KIP":
 # PORTAL 4: KHUSUS OPERATOR SELEKSI
 # ==============================================================================
 elif selected_portal == "📋 Portal Operator Seleksi":
-    st.subheader("📋 Portal Operator Verifikasi & Seleksi KIP Kuliah")
+    st.markdown(
+        "<div class='portal-heading'>📋 Portal Operator Verifikasi &amp; Seleksi KIP Kuliah</div>",
+        unsafe_allow_html=True
+    )
     tab_op1, tab_op2, tab_op3, tab_op4 = st.tabs([
         "✅ Verifikasi Berkas & Nominasi Calon Penerima",
         "📂 Import Massal Data Pendaftar (Excel)",
@@ -1078,7 +1147,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
             m1.metric("Lolos ambang (Layak ke atas)", len(lolos))
             m2.metric("Masuk kuota", min(len(lolos), int(kuota_w)))
             st.bar_chart(df_w["Kategori"].value_counts())
-            st.dataframe(lolos.head(int(kuota_w)), use_container_width=True, hide_index=True)
+            render_kip_portal_table(lolos.head(int(kuota_w)))
             st.caption("Simulasi saja: database tidak diubah. Skor kembar di batas kuota perlu diputuskan panitia.")
 
     with tab_op1:
@@ -1092,7 +1161,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
         """, conn)
         conn.close()
 
-        st.dataframe(df_all_op, use_container_width=True, hide_index=True)
+        render_kip_portal_table(df_all_op)
 
         if not df_all_op.empty:
             st.markdown("#### Form Verifikasi & Nominasi Kandidat")
@@ -1177,7 +1246,7 @@ elif selected_portal == "📋 Portal Operator Seleksi":
         conn = get_db_connection()
         df_nom = pd.read_sql_query("SELECT * FROM calon_penerima ORDER BY indeks_fuzzy DESC", conn)
         conn.close()
-        st.dataframe(df_nom, use_container_width=True, hide_index=True)
+        render_kip_portal_table(df_nom)
 
         if not df_nom.empty:
             fig_rank = px.bar(
@@ -1193,7 +1262,10 @@ elif selected_portal == "📋 Portal Operator Seleksi":
 # PORTAL 5: KHUSUS ADMINISTRATOR SISTEM
 # ==============================================================================
 elif selected_portal == "🛡️ Portal Administrator":
-    st.subheader("🛡️ Portal Administrator Utama & Penetapan Final SK")
+    st.markdown(
+        "<div class='portal-heading'>🛡️ Portal Administrator Utama &amp; Penetapan Final SK</div>",
+        unsafe_allow_html=True
+    )
     tab_adm1, tab_adm2, tab_adm3, tab_adm4 = st.tabs([
         "📜 Penetapan Final Seleksi (SK Penerima)",
         "👥 Manajemen Akun (Admin/Operator/Mahasiswa)",
@@ -1242,7 +1314,7 @@ elif selected_portal == "🛡️ Portal Administrator":
         conn = get_db_connection()
         df_users = pd.read_sql_query("SELECT user_id, username, nama_lengkap, role, no_pendaftaran, created_at FROM users", conn)
         conn.close()
-        st.dataframe(df_users, use_container_width=True, hide_index=True)
+        render_kip_portal_table(df_users)
 
         with st.form("tambah_staf_form"):
             st.markdown("**Tambah Akun Operator / Admin Baru**")
