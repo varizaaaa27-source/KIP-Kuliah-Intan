@@ -2,7 +2,6 @@ import os
 import base64
 from pathlib import Path
 import io
-import textwrap
 import json
 import time
 import sqlite3
@@ -56,14 +55,6 @@ st.markdown("""
     .sidebar-brand-logo { display: block; width: 112px; height: 112px; object-fit: contain; margin: 0 auto 14px auto; border-radius: 50%; background: #FFFFFF; padding: 5px; }
     @media (max-width: 700px) { .hero-title-row { gap: 10px; } .hero-brand-logo { width: 56px; height: 56px; flex-basis: 56px; } .hero-header h1 { font-size: 1.25rem; } }
     .hero-header p { font-size: 0.96rem; color: #E2E8F0; margin: 0; }
-    .author-credit {
-        display: inline-flex; align-items: center; gap: 8px;
-        margin-top: 0.85rem; padding: 6px 13px;
-        border: 1px solid rgba(255,255,255,0.24);
-        border-radius: 999px; background: rgba(255,255,255,0.10);
-        color: #FFFFFF; font-size: 0.82rem; font-weight: 700;
-        letter-spacing: 0.01em;
-    }
 
     .realtime-pill {
         display: inline-flex;
@@ -79,59 +70,60 @@ st.markdown("""
         margin-bottom: 0.75rem;
     }
 
-    /* Portal publik: kartu statistik bersih dengan aksen teal senada REAL-TIME */
-    .portal-heading {
-        color: #15344F !important;
-        font-size: 1.55rem;
-        font-weight: 800;
-        letter-spacing: -0.025em;
-        margin: 0.25rem 0 1.25rem 0;
-        padding-bottom: 0.8rem;
-        border-bottom: 2px solid #D8E9E6;
-    }
-    .portal-heading .heading-icon { color: #167D80; }
     .kpi-card {
-        min-height: 158px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
         background: #FFFFFF;
-        padding: 1.35rem 1rem;
-        border-radius: 16px;
-        border: 1px solid #E3ECEB;
-        border-top: 4px solid #167D80;
-        box-shadow: 0 7px 20px rgba(21, 52, 79, 0.07);
+        padding: 1.2rem;
+        border-radius: 14px;
+        border: 1px solid #E2E8F0;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.03);
         text-align: center;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        min-height: 150px;
+        box-sizing: border-box;
     }
-    .kpi-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 11px 24px rgba(21, 52, 79, 0.12);
+    .kpi-card .kpi-icon {
+        display: block;
+        font-size: 1.35rem;
+        line-height: 1.1;
+        margin-bottom: 0.35rem;
     }
-    .kpi-card span {
-        font-size: 0.88rem;
-        line-height: 1.5;
-        font-weight: 750;
-        color: #647887;
+    .kpi-card span.kpi-label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: #64748B;
         text-transform: uppercase;
-        letter-spacing: 0.055em;
+        letter-spacing: 0.05em;
+        line-height: 1.35;
     }
     .kpi-card h2 {
-        font-size: 3.05rem;
-        line-height: 1.2;
+        font-size: 1.95rem;
         font-weight: 800;
-        margin: 0.55rem 0 0 0;
-        color: #15344F !important;
+        line-height: 1.1;
+        margin: 0.45rem 0 0 0;
+        color: #0F172A;
     }
-    .kpi-icon { display: block; font-size: 2.05rem; line-height: 1; margin-bottom: 0.65rem; }
-    .kpi-blue { border-top-color: #4B83B8; }
-    .kpi-blue .kpi-icon { color: #4B83B8; }
-    .kpi-green { border-top-color: #4F9B78; }
-    .kpi-green .kpi-icon { color: #4F9B78; }
-    .kpi-gold { border-top-color: #C89A38; }
-    .kpi-gold .kpi-icon { color: #C89A38; }
-    .kpi-teal { border-top-color: #398A83; }
-    .kpi-teal .kpi-icon { color: #398A83; }
+    /* Dua kartu pertama dibuat sedikit lebih ringkas tanpa mengubah kolomnya. */
+    .kpi-card.kpi-compact {
+        min-height: 136px;
+        padding: 0.85rem 1rem;
+    }
+    .kpi-card.kpi-compact .kpi-icon {
+        font-size: 1.2rem;
+        margin-bottom: 0.25rem;
+    }
+    .kpi-card.kpi-compact h2 {
+        font-size: 1.85rem;
+        margin-top: 0.28rem;
+    }
+    /* Dua kartu terakhir mempertahankan ukuran kartu, dengan ikon dan angka lebih menonjol. */
+    .kpi-card.kpi-emphasis .kpi-icon {
+        font-size: 1.85rem;
+        margin-bottom: 0.3rem;
+    }
+    .kpi-card.kpi-emphasis h2 {
+        font-size: 2.35rem;
+        margin-top: 0.32rem;
+    }
 
     .role-badge {
         display: inline-block;
@@ -141,118 +133,6 @@ st.markdown("""
         font-weight: 700;
         text-transform: uppercase;
     }
-
-    /* SIDEBAR: samakan warna dengan banner REAL-TIME */
-    [data-testid="stSidebar"] > div:first-child {
-        background: linear-gradient(135deg, #0B192C 0%, #1E3E62 60%, #2C5364 100%) !important;
-        border-right: 3px solid #10B981;
-    }
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
-    [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] span,
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"],
-    [data-testid="stSidebar"] [data-testid="stWidgetLabel"],
-    [data-testid="stSidebar"] label,
-    [data-testid="stSidebar"] .stRadio,
-    [data-testid="stSidebar"] .stRadio p,
-    [data-testid="stSidebar"] .stToggle label,
-    [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {
-        color: #FFFFFF !important;
-    }
-    [data-testid="stSidebar"] hr {
-        border-color: rgba(255,255,255,0.24) !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] label {
-        color: #FFFFFF !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stButton"] button {
-        color: #FFFFFF !important;
-        border: 1px solid rgba(255,255,255,0.35) !important;
-        background: rgba(255,255,255,0.12) !important;
-    }
-    [data-testid="stSidebar"] [data-testid="stButton"] button:hover {
-        background: rgba(255,255,255,0.22) !important;
-        border-color: #A7F3D0 !important;
-    }
-    .sidebar-brand-logo {
-        display: block;
-        width: 112px;
-        height: 112px;
-        object-fit: contain;
-        margin: 0 auto 14px auto;
-        border-radius: 50%;
-        background: rgba(255,255,255,0.98);
-        padding: 6px;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.22);
-    }
-
-    /* Pengumuman hasil penetapan final SK */
-    .sk-announcement {
-        background: linear-gradient(120deg, #102B46 0%, #1E4960 68%, #167D80 100%);
-        border-left: 5px solid #F2B544;
-        border-radius: 15px;
-        padding: 1.25rem 1.5rem;
-        margin: 0.35rem 0 1.2rem 0;
-        box-shadow: 0 8px 22px rgba(16, 43, 70, 0.12);
-    }
-    .sk-announcement-kicker {
-        color: #A7F3D0;
-        font-size: 0.7rem;
-        font-weight: 800;
-        letter-spacing: 0.16em;
-        margin-bottom: 0.35rem;
-    }
-    .sk-announcement-title {
-        color: #FFFFFF;
-        font-size: 1.25rem;
-        font-weight: 800;
-        line-height: 1.35;
-        margin-bottom: 0.35rem;
-    }
-    .sk-announcement-desc {
-        color: #E2E8F0;
-        font-size: 0.88rem;
-        line-height: 1.6;
-    }
-    .sk-section-title {
-        color: #15344F;
-        font-size: 1.08rem;
-        font-weight: 800;
-        margin: 1.1rem 0 0.45rem 0;
-        padding-left: 0.65rem;
-        border-left: 4px solid #167D80;
-    }
-    .sk-meta-box {
-        background: #F0F7F6;
-        border: 1px solid #D5E8E4;
-        border-radius: 10px;
-        padding: 0.7rem 0.9rem;
-        margin: 0.55rem 0 0.2rem 0;
-    }
-    .sk-meta-box span {
-        display: block;
-        color: #58717D;
-        font-size: 0.7rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.06em;
-        margin-bottom: 0.2rem;
-    }
-    .sk-meta-box strong {
-        color: #15344F;
-        font-size: 0.95rem;
-        overflow-wrap: anywhere;
-    }
-    .sk-result-count {
-        color: #536B78;
-        background: #F4F8F8;
-        border: 1px solid #E0EBE9;
-        border-radius: 9px;
-        padding: 0.55rem 0.75rem;
-        margin: 0.2rem 0 0.6rem 0;
-        font-size: 0.84rem;
-    }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -419,18 +299,7 @@ with st.sidebar:
             st.session_state.no_pendaftaran = None
             st.rerun()
     else:
-        st.markdown(
-            "<div style='color:#FFFFFF; font-size:0.92rem; font-weight:750; text-align:center; text-transform:uppercase; margin:0.2rem 0 0.55rem 0;'>UNIVERSITAS LEMBAH DEMPO</div>",
-            unsafe_allow_html=True
-        )
-        st.markdown(
-            "<span class='role-badge' style='background:#DC2626; color:#FFFFFF;'>AKSES: PUBLIKASI UMUM</span>",
-            unsafe_allow_html=True
-        )
-        st.markdown(
-            "<div style='color:#FFFFFF; font-size:0.9rem; font-weight:700; margin-top:0.55rem;'>Intan Variza</div>",
-            unsafe_allow_html=True
-        )
+        st.markdown("<span class='role-badge' style='background:#475569; color:white;'>AKSES: PUBLIKASI UMUM</span>", unsafe_allow_html=True)
         st.caption("Silakan login untuk mengakses portal Calon Pendaftar, Operator, atau Admin.")
 
     st.divider()
@@ -464,19 +333,19 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     df_final_pub = pd.read_sql_query("SELECT * FROM penetapan_final ORDER BY indeks_fuzzy DESC", conn)
     conn.close()
 
-    st.markdown("<div class='portal-heading'><span class='heading-icon'>📢</span> Portal Informasi &amp; Transparansi Seleksi KIP Kuliah</div>", unsafe_allow_html=True)
+    st.subheader("📢 Portal Informasi & Transparansi Seleksi KIP Kuliah")
     k1, k2, k3, k4 = st.columns(4)
     with k1:
-        st.markdown(f"<div class='kpi-card kpi-blue'><span class='kpi-icon'>👥</span><span>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-compact'><span class='kpi-icon'>👥</span><span class='kpi-label'>Total Pendaftar Masuk</span><h2>{len(df_pendaftar_pub)}</h2></div>", unsafe_allow_html=True)
     with k2:
         terverif = len(df_pendaftar_pub[df_pendaftar_pub["status_verifikasi"] == "Terverifikasi"]) if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card kpi-green'><span class='kpi-icon'>✓</span><span>Berkas Terverifikasi</span><h2>{terverif}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-compact'><span class='kpi-icon'>✓</span><span class='kpi-label'>Berkas Terverifikasi</span><h2 style='color:#2563EB;'>{terverif}</h2></div>", unsafe_allow_html=True)
     with k3:
         ditetapkan = len(df_final_pub)
-        st.markdown(f"<div class='kpi-card kpi-gold'><span class='kpi-icon'>🏅</span><span>Penerima Ditetapkan SK</span><h2>{ditetapkan}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-emphasis'><span class='kpi-icon'>🏅</span><span class='kpi-label'>Penerima Ditetapkan SK</span><h2 style='color:#059669;'>{ditetapkan}</h2></div>", unsafe_allow_html=True)
     with k4:
         prodi_count = df_pendaftar_pub["prodi"].nunique() if not df_pendaftar_pub.empty else 0
-        st.markdown(f"<div class='kpi-card kpi-teal'><span class='kpi-icon'>🎓</span><span>Program Studi Terlibat</span><h2>{prodi_count}</h2></div>", unsafe_allow_html=True)
+        st.markdown(f"<div class='kpi-card kpi-emphasis'><span class='kpi-icon'>🎓</span><span class='kpi-label'>Program Studi Terlibat</span><h2 style='color:#D97706;'>{prodi_count}</h2></div>", unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     tab_sk, tab_grafik, tab_cek = st.tabs([
@@ -486,127 +355,13 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
     ])
 
     with tab_sk:
-        # Bagian pengumuman dibuat langsung menuju daftar resmi penerima.
-        # Banner pengumuman, ringkasan penetapan, nomor SK, dan tanggal penetapan disembunyikan.
+        st.markdown("#### Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo")
         if df_final_pub.empty:
-            st.info("Daftar penerima belum tersedia karena belum ada penetapan final yang dipublikasikan.")
+            st.info("Pengumuman penetapan final SK Rektor belum dipublikasikan oleh Administrator.")
         else:
-            kolom_wajib_sk = [
-                "nomor_sk", "no_pendaftaran", "nama_siswa", "asal_sekolah",
-                "prodi", "indeks_fuzzy", "status_penetapan", "tanggal_penetapan"
-            ]
-            kolom_tidak_ada = [kol for kol in kolom_wajib_sk if kol not in df_final_pub.columns]
-
-            if kolom_tidak_ada:
-                st.error("Data pengumuman belum lengkap. Kolom berikut tidak ditemukan: " + ", ".join(kolom_tidak_ada))
-            else:
-                df_tampil_sk = df_final_pub[kolom_wajib_sk].copy()
-                df_tampil_sk = df_tampil_sk.rename(columns={
-                    "nomor_sk": "Nomor SK",
-                    "no_pendaftaran": "No. Pendaftaran",
-                    "nama_siswa": "Nama Penerima",
-                    "asal_sekolah": "Asal Sekolah",
-                    "prodi": "Program Studi",
-                    "indeks_fuzzy": "Indeks Fuzzy",
-                    "status_penetapan": "Status Penetapan",
-                    "tanggal_penetapan": "Tanggal Penetapan"
-                })
-                df_tampil_sk.insert(0, "No", range(1, len(df_tampil_sk) + 1))
-
-                st.markdown(
-                    """
-                    <div class="portal-heading" style="
-                        color: #15344F !important;
-                        font-size: 1.55rem;
-                        font-weight: 800;
-                        letter-spacing: -0.025em;
-                        margin: 0.25rem 0 1.25rem 0;
-                        padding-bottom: 0.8rem;
-                        border-bottom: 2px solid #D8E9E6;
-                    ">
-                        Daftar Resmi Penerima Bantuan Pendidikan KIP Kuliah Universitas Lembah Dempo
-                    </div>
-                    """,
-                    unsafe_allow_html=True
-                )
-                df_sk_filter = df_tampil_sk.copy()
-
-                if df_sk_filter.empty:
-                    st.warning("Data penerima tidak ditemukan. Coba kata kunci atau filter yang berbeda.")
-                else:
-                    # Tabel publik dibuat lebih besar dan jelas; warna hanya pada kepala kolom.
-                    # HTML table dipakai agar ukuran huruf dan jarak antarbaris konsisten di Streamlit.
-                    table_html = df_sk_filter.to_html(
-                        index=False,
-                        escape=True,
-                        border=0,
-                        classes="kip-final-table"
-                    )
-                    table_markup = textwrap.dedent("""\
-                        <style>
-                        .kip-table-wrap {
-                            width: 100%;
-                            overflow-x: auto;
-                            margin-top: 12px;
-                            margin-bottom: 14px;
-                            border: 1px solid #D8E1E8;
-                            border-radius: 12px;
-                            background: #FFFFFF;
-                            box-shadow: 0 5px 16px rgba(21, 63, 80, 0.07);
-                        }
-                        .kip-final-table {
-                            width: 100%;
-                            min-width: 980px;
-                            border-collapse: separate;
-                            border-spacing: 0;
-                            font-family: 'Plus Jakarta Sans', sans-serif;
-                            font-size: 14px;
-                            line-height: 1.45;
-                            color: #263746;
-                            background: #FFFFFF;
-                        }
-                        .kip-final-table thead th {
-                            background: #153F50;
-                            color: #FFFFFF;
-                            font-weight: 750;
-                            font-size: 13px;
-                            letter-spacing: 0.01em;
-                            text-align: left;
-                            padding: 13px 14px;
-                            border-bottom: 3px solid #10B981;
-                            white-space: nowrap;
-                        }
-                        .kip-final-table tbody td {
-                            background: #FFFFFF;
-                            color: #263746;
-                            padding: 12px 14px;
-                            border-bottom: 1px solid #E7EDF1;
-                            vertical-align: middle;
-                            white-space: nowrap;
-                        }
-                        .kip-final-table tbody tr:last-child td {
-                            border-bottom: 0;
-                        }
-                        .kip-final-table tbody td:first-child,
-                        .kip-final-table thead th:first-child {
-                            text-align: center;
-                            width: 55px;
-                        }
-                        </style>
-                        <div class="kip-table-wrap">
-                    """) + table_html + "\n</div>"
-                    st.markdown(table_markup, unsafe_allow_html=True)
-
-                csv_sk = df_sk_filter.to_csv(index=False).encode("utf-8-sig")
-                st.download_button(
-                    "⬇️ Unduh Daftar Penerima (CSV)",
-                    data=csv_sk,
-                    file_name="pengumuman_penerima_KIP_Kuliah_UNILED.csv",
-                    mime="text/csv",
-                    use_container_width=False,
-                    key="unduh_pengumuman_sk"
-                )
-                st.caption("Daftar ini menampilkan penerima berdasarkan hasil penetapan final yang tersimpan di database aplikasi.")
+            df_tampil_sk = df_final_pub[["nomor_sk", "no_pendaftaran", "nama_siswa", "asal_sekolah", "prodi", "indeks_fuzzy", "status_penetapan", "tanggal_penetapan"]].copy()
+            df_tampil_sk.insert(0, "No", range(1, len(df_tampil_sk) + 1))
+            st.dataframe(df_tampil_sk, use_container_width=True, hide_index=True)
 
     with tab_grafik:
         if not df_pendaftar_pub.empty:
@@ -621,10 +376,7 @@ if selected_portal == "🌐 Publikasi Umum & Analitik Data":
             df_viz_full = df_viz_full.dropna(subset=["skor_pakar", "indeks_fuzzy"])
             conn_viz.close()
 
-            st.markdown(
-                "<div class='portal-heading'>Analitik Visual &amp; Penjelasan Akademik Mendalam Metode FDSS</div>",
-                unsafe_allow_html=True
-            )
+            st.markdown("#### 📈 Analitik Visual & Penjelasan Akademik Mendalam Metode FDSS")
             st.info("Setiap grafik dilengkapi **Interpretasi Statistik & Akademik Otomatis** yang diperbarui secara real-time mengikuti data terbaru yang masuk ke database.")
 
             total_n = len(df_viz_full)
