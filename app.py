@@ -146,10 +146,12 @@ st.markdown("""
         margin-bottom: 0.18rem;
     }
     .kpi-card h2 {
-        font-size: 4.1rem;
-        line-height: 1.08;
-        font-weight: 800;
-        margin: 0.12rem 0 0 0;
+        /* Paksa ukuran angka KPI agar tidak ditimpa style heading bawaan Streamlit. */
+        font-size: 3.4rem !important;
+        line-height: 1 !important;
+        font-weight: 800 !important;
+        margin: 0.08rem 0 0 0 !important;
+        padding: 0 !important;
         color: #15344F !important;
     }
     /* Dua kartu pertama dibuat sedikit lebih ringkas; dua kartu terakhir tetap pada ukuran semula. */
