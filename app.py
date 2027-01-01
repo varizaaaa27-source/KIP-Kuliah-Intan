@@ -1164,7 +1164,10 @@ elif selected_portal == "📋 Portal Operator Seleksi":
         render_kip_portal_table(df_all_op)
 
         if not df_all_op.empty:
-            st.markdown("#### Form Verifikasi & Nominasi Kandidat")
+            st.markdown(
+                "<div class='portal-heading'>📝 Form Verifikasi &amp; Nominasi Kandidat</div>",
+                unsafe_allow_html=True
+            )
             c_op1, c_op2, c_op3 = st.columns([1.2, 1, 1.5])
             with c_op1:
                 pilih_id = st.selectbox("Pilih Nomor Pendaftaran:", df_all_op["no_pendaftaran"].tolist())
@@ -1274,7 +1277,10 @@ elif selected_portal == "🛡️ Portal Administrator":
     ])
 
     with tab_adm1:
-        st.markdown("#### Penetapan Resmi Penerima KIP Kuliah Berdasarkan Kuota")
+        st.markdown(
+            "<div class='portal-heading'>📜 Penetapan Resmi Penerima KIP Kuliah Berdasarkan Kuota</div>",
+            unsafe_allow_html=True
+        )
         conn = get_db_connection()
         df_kandidat_siap = pd.read_sql_query("""
             SELECT c.no_pendaftaran, c.nama_siswa, p.asal_sekolah, c.prodi, c.indeks_fuzzy
@@ -1333,7 +1339,10 @@ elif selected_portal == "🛡️ Portal Administrator":
                     st.rerun()
 
     with tab_adm3:
-        st.markdown("#### Parameter Bobot Pakar & Fungsi Keanggotaan Fuzzy")
+        st.markdown(
+            "<div class='portal-heading'>⚙️ Parameter Bobot Pakar &amp; Fungsi Keanggotaan Fuzzy</div>",
+            unsafe_allow_html=True
+        )
         c_cfg1, c_cfg2 = st.columns(2)
         with c_cfg1:
             b_dtsen = st.number_input("Bobot Aktif DTSEN", value=int(cfg["bobot_khusus"]["aktif_dtsen"]))
